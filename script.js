@@ -2,10 +2,6 @@
    joeldoesdata.com — scroll interactions
    ============================================= */
 
-/* ─── Remove retired portfolio sections ───────── */
-document.getElementById('how')?.remove();
-document.getElementById('demos')?.remove();
-
 /* Center the shorter Experience column against Stack on desktop only. */
 window.addEventListener('load', () => {
   const experience = document.getElementById('experience');
@@ -28,7 +24,7 @@ window.addEventListener('load', () => {
   if (!toggle || !state) return;
 
   const saved = localStorage.getItem('jdd-theme');
-  toggle.checked = saved === 'light';
+  toggle.checked = saved !== 'dark';
 
   function render() {
     const lightMode = toggle.checked;

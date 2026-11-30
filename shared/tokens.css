@@ -106,29 +106,31 @@
   --accent-glow: rgba(107, 164, 255, 0.32);
 }
 
-/* Public portfolio theme: bright paper, ink, and a confident cobalt accent. */
+/* Public portfolio theme: stone paper and a no-hue ink accent. */
 [data-site="joeldoesdata"] {
-  --bg-0: #f7f9fc;
-  --bg-1: #ffffff;
-  --bg-2: #eef3f8;
-  --bg-3: #e2eaf2;
-  --bg-4: #cbd8e5;
+  --bg-0: #DAD6CD;
+  --bg-1: #FBF6ED;
+  --bg-2: #EFEBE2;
+  --bg-3: #C1BDB5;
+  --bg-4: #a8a49c;
 
-  --ink-0: #102238;
-  --ink-1: rgba(16, 34, 56, 0.92);
-  --ink-2: rgba(16, 34, 56, 0.70);
-  --ink-3: rgba(16, 34, 56, 0.52);
-  --ink-4: rgba(16, 34, 56, 0.34);
-  --ink-5: rgba(16, 34, 56, 0.16);
-  --ink-6: rgba(16, 34, 56, 0.08);
-  --ink-7: rgba(16, 34, 56, 0.035);
+  --ink-0: #27241D;
+  --ink-1: rgba(39, 36, 29, 0.92);
+  --ink-2: rgba(39, 36, 29, 0.70);
+  --ink-3: rgba(39, 36, 29, 0.52);
+  --ink-4: rgba(39, 36, 29, 0.34);
+  --ink-5: rgba(39, 36, 29, 0.16);
+  --ink-6: rgba(39, 36, 29, 0.08);
+  --ink-7: rgba(39, 36, 29, 0.035);
 
-  --hairline: rgba(16, 34, 56, 0.12);
-  --hairline-strong: rgba(16, 34, 56, 0.22);
-  --accent: #1769d2;
-  --accent-dim: rgba(23, 105, 210, 0.12);
-  --accent-ink: #135bb7;
-  --accent-glow: rgba(23, 105, 210, 0.24);
+  --hairline: rgba(39, 36, 29, 0.12);
+  --hairline-strong: rgba(39, 36, 29, 0.22);
+  --accent: #27241D;
+  --accent-dim: rgba(39, 36, 29, 0.08);
+  --accent-ink: #27241D;
+  --accent-glow: rgba(39, 36, 29, 0.16);
+
+  --font-display: 'Instrument Sans', sans-serif;
 }
 
 /* ============================================================
