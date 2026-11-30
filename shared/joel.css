@@ -589,9 +589,9 @@
   border: 1px solid var(--hairline);
   transition: transform var(--d-fast) var(--e-out);
 }
-.heatmap .cell[data-lvl="1"] { background: var(--accent-dim); border-color: transparent; }
-.heatmap .cell[data-lvl="2"] { background: color-mix(in oklab, var(--accent) 40%, transparent); border-color: transparent; }
-.heatmap .cell[data-lvl="3"] { background: color-mix(in oklab, var(--accent) 70%, transparent); border-color: transparent; }
+.heatmap .cell[data-lvl="1"] { background: color-mix(in oklab, var(--accent) 22%, transparent); border-color: transparent; }
+.heatmap .cell[data-lvl="2"] { background: color-mix(in oklab, var(--accent) 48%, transparent); border-color: transparent; }
+.heatmap .cell[data-lvl="3"] { background: color-mix(in oklab, var(--accent) 72%, transparent); border-color: transparent; }
 .heatmap .cell[data-lvl="4"] { background: var(--accent); border-color: transparent; }
 .heatmap .cell:hover { transform: scale(1.25); }
 
