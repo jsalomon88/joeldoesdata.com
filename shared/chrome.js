@@ -25,6 +25,8 @@
 /* --- Cross-page transition overlay ---
    When clicking internal links, fade the page out before navigating. */
 (function () {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
   const overlay = document.createElement('div');
   overlay.style.cssText = `
     position: fixed; inset: 0; background: var(--bg-0);
