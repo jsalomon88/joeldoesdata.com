@@ -39,6 +39,7 @@
 .jt-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: var(--s-6); padding-bottom: var(--s-5); border-bottom: 1px solid var(--hairline); }
 .jt-chip { padding: 8px 14px; border-radius: var(--r-pill); border: 1px solid var(--hairline-strong); background: transparent; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); cursor: pointer; transition: all var(--d-fast) var(--e-out); }
 .jt-chip:hover { border-color: var(--accent); color: var(--accent); }
+.jt-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .jt-chip.is-active { background: var(--accent); border-color: var(--accent); color: var(--bg-0); }
 .jt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-4); }
 @media (max-width: 900px) { .jt-grid { grid-template-columns: repeat(2, 1fr); } }
@@ -65,7 +66,6 @@
   <nav class="nav">
     <a href="#browse">Browse</a>
     <a href="#plan">This week</a>
-    <a href="#categories">Categories</a>
     <a href="#stats">Stats</a>
   </nav>
   <a href="index.html">by joeldoesdata ↗</a>
@@ -76,7 +76,7 @@
   <div class="shell">
     <div class="hero__eyebrow" data-reveal>
       <span class="pulse"></span>
-      <span data-jt-stat>111 recipes · 99 with times · updated nightly</span>
+      <span data-jt-stat>113 recipes · 101 with times · updated nightly</span>
     </div>
 
     <h1 class="jt-hero__title">
@@ -86,14 +86,14 @@
 
     <p class="jt-hero__tag" data-reveal>
       Drop a link in Discord. It gets parsed, rated, cost-estimated,<br>
-      and filed beside 80+ recipes in the book.
+      and filed beside the rest of the book.
     </p>
 
     <div class="jt-hero__stats" data-reveal>
-      <div class="jt-stat"><div class="jt-stat__v" data-jt-recipe-count>111</div><div class="jt-stat__l">Recipes</div></div>
+      <div class="jt-stat"><div class="jt-stat__v" data-jt-recipe-count>113</div><div class="jt-stat__l">Recipes</div></div>
       <div class="jt-stat"><div class="jt-stat__v" data-jt-median-cook>20m</div><div class="jt-stat__l">Median cook</div></div>
-      <div class="jt-stat"><div class="jt-stat__v">$4.80</div><div class="jt-stat__l">Avg cost/serving</div></div>
-      <div class="jt-stat"><div class="jt-stat__v">4.3<span>/5</span></div><div class="jt-stat__l">Avg rating</div></div>
+      <div class="jt-stat"><div class="jt-stat__v" data-jt-category-count>9</div><div class="jt-stat__l">Categories</div></div>
+      <div class="jt-stat"><div class="jt-stat__v" data-jt-photo-pct>97<span>%</span></div><div class="jt-stat__l">Photographed</div></div>
     </div>
   </div>
 </section>
@@ -103,42 +103,40 @@
   <div class="shell">
     <div class="sec-head" data-reveal>
       <span class="section-label"><span class="num">01</span><span>This week</span></span>
-      <span class="section-meta">Apr 13 — Apr 19 · 7 meals planned</span>
+      <span class="section-meta" data-jt-week-meta>Nov 30 — Dec 6 · refreshed nightly</span>
     </div>
 
     <div class="jt-week" data-reveal>
+      <!-- JT_WEEK_START -->
       <div class="jt-day jt-day--today">
-        <span class="jt-day__d">Mon</span>
-        <span class="jt-day__n">13</span>
-        <div class="jt-day__meal">
-          <h5>Sheet-pan harissa chicken</h5>
-          <span class="jt-day__meta">28m · $5.10/serving</span>
-        </div>
+        <span class="jt-day__d">Mon</span><span class="jt-day__n">30</span>
+        <div class="jt-day__meal"><h5>Hillstone Crisp Martini (Batched)</h5><span class="jt-day__meta">0m</span></div>
       </div>
       <div class="jt-day">
-        <span class="jt-day__d">Tue</span><span class="jt-day__n">14</span>
-        <div class="jt-day__meal"><h5>Brown butter gnocchi</h5><span class="jt-day__meta">18m · $3.40</span></div>
+        <span class="jt-day__d">Tue</span><span class="jt-day__n">1</span>
+        <div class="jt-day__meal"><h5>Hoisin Garlic Noodles</h5><span class="jt-day__meta">15m</span></div>
       </div>
       <div class="jt-day">
-        <span class="jt-day__d">Wed</span><span class="jt-day__n">15</span>
-        <div class="jt-day__meal"><h5>Miso-glazed salmon</h5><span class="jt-day__meta">22m · $7.20</span></div>
+        <span class="jt-day__d">Wed</span><span class="jt-day__n">2</span>
+        <div class="jt-day__meal"><h5>Islands-Inspired China Coast Slaw</h5><span class="jt-day__meta">0m</span></div>
       </div>
       <div class="jt-day">
-        <span class="jt-day__d">Thu</span><span class="jt-day__n">16</span>
-        <div class="jt-day__meal"><h5>Chickpea shakshuka</h5><span class="jt-day__meta">30m · $2.80</span></div>
+        <span class="jt-day__d">Thu</span><span class="jt-day__n">3</span>
+        <div class="jt-day__meal"><h5>Jamaican Jerk Chicken</h5><span class="jt-day__meta">1h</span></div>
       </div>
       <div class="jt-day">
-        <span class="jt-day__d">Fri</span><span class="jt-day__n">17</span>
-        <div class="jt-day__meal"><h5>Takeout night</h5><span class="jt-day__meta">— · —</span></div>
+        <span class="jt-day__d">Fri</span><span class="jt-day__n">4</span>
+        <div class="jt-day__meal"><h5>Judy's Broccoli Salad</h5><span class="jt-day__meta">10m</span></div>
       </div>
       <div class="jt-day">
-        <span class="jt-day__d">Sat</span><span class="jt-day__n">18</span>
-        <div class="jt-day__meal"><h5>Slow-braised pork ragù</h5><span class="jt-day__meta">3h · $4.60</span></div>
+        <span class="jt-day__d">Sat</span><span class="jt-day__n">5</span>
+        <div class="jt-day__meal"><h5>Judy's Rice Salad</h5><span class="jt-day__meta">0m</span></div>
       </div>
       <div class="jt-day">
-        <span class="jt-day__d">Sun</span><span class="jt-day__n">19</span>
-        <div class="jt-day__meal"><h5>Eggs, bacon, sourdough</h5><span class="jt-day__meta">12m · $3.90</span></div>
+        <span class="jt-day__d">Sun</span><span class="jt-day__n">6</span>
+        <div class="jt-day__meal"><h5>Kale &amp; Cabbage Tahini Caesar Salad</h5><span class="jt-day__meta">25m</span></div>
       </div>
+      <!-- JT_WEEK_END -->
     </div>
   </div>
 </section>
@@ -148,7 +146,7 @@
   <div class="shell">
     <div class="sec-head" data-reveal>
       <span class="section-label"><span class="num">02</span><span>Recently added</span></span>
-      <span class="section-meta">Last 30 days · 11 new</span>
+      <span class="section-meta" data-jt-recent-meta>Last 30 days · 3 new</span>
     </div>
 
     <div class="jt-filters" data-reveal>
@@ -162,51 +160,33 @@
     </div>
 
     <div class="jt-grid">
+      <!-- JT_RECIPES_START -->
+      <article class="jt-recipe card" data-reveal>
+        <div class="jt-recipe__ph" style="background-image:url(recipe-images/desserts/soft-gingerbread-cookies-with-maple-glaze.jpg);background-size:cover;background-position:center">
+          <span class="jt-recipe__cat">Desserts</span>
+        </div>
+        <div class="jt-recipe__body">
+          <h4>Soft Gingerbread Cookies with Maple Glaze</h4>
+          <div class="jt-recipe__meta">
+            <span>10m</span>
+          </div>
+          <div class="jt-recipe__tags">
+            <span class="chip">weeknight</span>
+          </div>
+        </div>
+      </article>
+
       <article class="jt-recipe card" data-reveal>
         <div class="jt-recipe__ph" style="--h: linear-gradient(135deg,#7A4A2B 0%, #C98A3F 100%)">
           <span class="jt-recipe__cat">Meat</span>
         </div>
         <div class="jt-recipe__body">
-          <h4>Harissa chicken thighs, sheet-pan</h4>
+          <h4>Lazy Girl Dumplings</h4>
           <div class="jt-recipe__meta">
-            <span>28m</span><i>·</i>
-            <span>$5.10 / serving</span><i>·</i>
-            <span class="rating">★★★★☆ 4.2</span>
+            <span>15m</span>
           </div>
           <div class="jt-recipe__tags">
-            <span class="chip">weeknight</span><span class="chip">one pan</span><span class="chip">spicy</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="jt-recipe card" data-reveal>
-        <div class="jt-recipe__ph" style="--h: linear-gradient(135deg,#3F5A4A 0%, #7AA388 100%)">
-          <span class="jt-recipe__cat">Pasta</span>
-        </div>
-        <div class="jt-recipe__body">
-          <h4>Brown butter gnocchi, crispy sage</h4>
-          <div class="jt-recipe__meta">
-            <span>18m</span><i>·</i><span>$3.40 / serving</span><i>·</i>
-            <span class="rating">★★★★★ 4.8</span>
-          </div>
-          <div class="jt-recipe__tags">
-            <span class="chip">quick</span><span class="chip">vegetarian</span><span class="chip">comfort</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="jt-recipe card" data-reveal>
-        <div class="jt-recipe__ph" style="--h: linear-gradient(135deg,#2F4862 0%, #5B8FB8 100%)">
-          <span class="jt-recipe__cat">Seafood</span>
-        </div>
-        <div class="jt-recipe__body">
-          <h4>Miso-glazed salmon, bok choy</h4>
-          <div class="jt-recipe__meta">
-            <span>22m</span><i>·</i><span>$7.20 / serving</span><i>·</i>
-            <span class="rating">★★★★★ 4.6</span>
-          </div>
-          <div class="jt-recipe__tags">
-            <span class="chip">weeknight</span><span class="chip">one pan</span>
+            <span class="chip">weeknight</span><span class="chip">high-protein</span><span class="chip">one-pan</span>
           </div>
         </div>
       </article>
@@ -216,48 +196,61 @@
           <span class="jt-recipe__cat">Breakfast</span>
         </div>
         <div class="jt-recipe__body">
-          <h4>Chickpea shakshuka</h4>
+          <h4>Extra-Fluffy Cinnamon Rolls With Cream Cheese Frosting</h4>
           <div class="jt-recipe__meta">
-            <span>30m</span><i>·</i><span>$2.80 / serving</span><i>·</i>
-            <span class="rating">★★★★☆ 4.1</span>
+            <span>20m</span>
           </div>
           <div class="jt-recipe__tags">
-            <span class="chip">vegetarian</span><span class="chip">budget</span>
+            <span class="chip">comfort-food</span><span class="chip">meal-prep</span>
           </div>
         </div>
       </article>
 
       <article class="jt-recipe card" data-reveal>
-        <div class="jt-recipe__ph" style="--h: linear-gradient(135deg,#4E2F2B 0%, #B4654F 100%)">
-          <span class="jt-recipe__cat">Desserts</span>
+        <div class="jt-recipe__ph" style="--h: linear-gradient(135deg,#7A4A2B 0%, #C98A3F 100%)">
+          <span class="jt-recipe__cat">Meat</span>
         </div>
         <div class="jt-recipe__body">
-          <h4>Brown sugar olive oil cake</h4>
+          <h4>Coconut Red Curry Shredded Beef Bowls</h4>
           <div class="jt-recipe__meta">
-            <span>55m</span><i>·</i><span>$1.90 / serving</span><i>·</i>
-            <span class="rating">★★★★☆ 4.4</span>
+            <span>3h45m</span>
           </div>
           <div class="jt-recipe__tags">
-            <span class="chip">make-ahead</span><span class="chip">budget</span>
+            <span class="chip">high-protein</span><span class="chip">meal-prep</span><span class="chip">comfort-food</span>
           </div>
         </div>
       </article>
 
       <article class="jt-recipe card" data-reveal>
-        <div class="jt-recipe__ph" style="--h: linear-gradient(135deg,#3D3F1F 0%, #7E8045 100%)">
-          <span class="jt-recipe__cat">Salads</span>
+        <div class="jt-recipe__ph" style="background-image:url(recipe-images/pasta/short-rib-chuck-ragu-pappardelle.jpg);background-size:cover;background-position:center">
+          <span class="jt-recipe__cat">Pasta</span>
         </div>
         <div class="jt-recipe__body">
-          <h4>Charred caesar, grilled sourdough</h4>
+          <h4>Short Rib &amp; Chuck Ragu with Pappardelle</h4>
           <div class="jt-recipe__meta">
-            <span>20m</span><i>·</i><span>$4.10 / serving</span><i>·</i>
-            <span class="rating">★★★★★ 4.7</span>
+            <span>4h</span>
           </div>
           <div class="jt-recipe__tags">
-            <span class="chip">quick</span><span class="chip">guests</span>
+            <span class="chip">meal-prep</span><span class="chip">comfort-food</span><span class="chip">high-protein</span>
           </div>
         </div>
       </article>
+
+      <article class="jt-recipe card" data-reveal>
+        <div class="jt-recipe__ph" style="background-image:url(recipe-images/meat/pad-kra-pao.jpg);background-size:cover;background-position:center">
+          <span class="jt-recipe__cat">Meat</span>
+        </div>
+        <div class="jt-recipe__body">
+          <h4>Pad Kra Pao</h4>
+          <div class="jt-recipe__meta">
+            <span>15m</span>
+          </div>
+          <div class="jt-recipe__tags">
+            <span class="chip">weeknight</span><span class="chip">high-protein</span><span class="chip">spicy</span>
+          </div>
+        </div>
+      </article>
+      <!-- JT_RECIPES_END -->
     </div>
   </div>
 </section>
