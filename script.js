@@ -8,7 +8,7 @@ window.addEventListener('load', () => {
   const stack = document.getElementById('stack');
   if (!experience || !stack) return;
   function centerColumns() {
-    const desktop = window.matchMedia('(min-width: 821px)').matches;
+    const desktop = window.matchMedia('(min-width: 1025px)').matches;
     experience.style.transform = '';
     experience.style.setProperty('--stack-content-height', desktop ? `${stack.querySelector('.stack')?.offsetHeight || 0}px` : '0px');
   }
