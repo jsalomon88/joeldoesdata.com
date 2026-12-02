@@ -272,27 +272,125 @@
     </div>
     <p class="neo-arch__intro" data-reveal>Four processes running independently on one Mac Mini, that stay synced through a shared memory layer.</p>
 
-    <div class="code-window" data-reveal>
-      <div class="code-window__head">
-        <span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-dot"></span>
-        <span class="cw-title">neo · system architecture · mac mini</span>
+    <div class="layers-card" data-reveal>
+      <div class="layers-topbar">
+        <span class="layers-topbar__left">neo · 4-layer runtime stack · mac mini</span>
+        <span class="layers-topbar__status"><span class="layers-live-dot" aria-hidden="true"></span>24/7 runtime · shared memory</span>
       </div>
-<pre class="code-window__body"><span class="cw-cmt"># distributed AI system · 24/7 · mac mini</span>
 
-Neo/
-├── <span class="cw-name cw-tip" tabindex="0" data-tip="Each channel keeps its own context — daily local news, fitness logs, recipes — but stays cross-referenceable through a shared memory layer.">Discord</span> <span class="cw-dim"> - </span> <span class="cw-desc">36 channels · Discord API</span>
-├── <span class="cw-group">Core Runtime</span>/
-│   ├── <span class="cw-name">Neo Claude</span> <span class="cw-dim"> - </span> <span class="cw-desc">AI · Claude API</span>
-│   ├── <span class="cw-name cw-tip" tabindex="0" data-tip="Detects a hit on Claude's usage limit and holds until the real reset time instead of retry-looping; separately restarts just a stalled Discord connection without needing a full crash.">Watchdog</span> <span class="cw-dim"> - </span> <span class="cw-desc">crash detection</span>
-│   ├── <span class="cw-name cw-tip" tabindex="0" data-tip="26 scheduled jobs, including dedicated health-check and incident-diagnostic runs — reliability monitoring, not just scheduled chores.">Neo Tasks</span> <span class="cw-dim"> - </span> <span class="cw-desc">32 cron jobs</span>
-│   └── <span class="cw-name">Recipe API</span> <span class="cw-dim"> - </span> <span class="cw-desc">REST · Node.js</span>
-├── <span class="cw-group">AI Dispatch</span>/
-│   └── <span class="cw-name">Claude -p</span> <span class="cw-dim"> - </span> <span class="cw-desc">async subprocesses</span>
-└── <span class="cw-group">Output</span>/
-    ├── <span class="cw-name">GitHub</span> <span class="cw-dim"> - </span> <span class="cw-desc">nightly auto-commits</span>
-    ├── <span class="cw-name">jtmeals.com</span> <span class="cw-dim"> - </span> <span class="cw-desc">Cloudflare Tunnel</span>
-    └── <span class="cw-name">joeldoesdata</span> <span class="cw-dim"> - </span> <span class="cw-desc">Cloudflare Pages</span>
-</pre>
+      <div class="layers-wrap">
+        <div class="layers-spine" aria-hidden="true">
+          <div class="layers-spine__line"></div>
+          <div class="layers-spine__pulse"></div>
+        </div>
+
+        <div class="layers-stack" id="layersStack">
+          <div class="tier" data-depth="0">
+            <button type="button" class="tier__btn" aria-expanded="false">
+              <span class="tier__left">
+                <span class="tier__num">01</span>
+                <span class="tier__name">Interface Layer</span>
+                <span class="tier__summary">Discord · 36 channels · Discord API</span>
+              </span>
+              <span class="tier__chev" aria-hidden="true">▸</span>
+            </button>
+            <div class="tier__body">
+              <div class="tier__grid">
+                <div class="svc">
+                  <div class="svc__head"><span class="svc__name">Discord Gateway</span><span class="svc__spec">36 channels · Discord API</span></div>
+                  <p class="svc__desc">Each channel keeps its own context — recipes, fitness logs, job hunt, web dev — while staying cross-referenceable through a shared memory layer.</p>
+                </div>
+                <div class="svc">
+                  <div class="svc__head"><span class="svc__name">Voice &amp; Quick Actions</span><span class="svc__spec">Deepgram · Discord UI</span></div>
+                  <p class="svc__desc">Voice messages transcribe and reply in audio; quick-action buttons handle one-tap list and workout updates directly in chat.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tier is-open" data-depth="1">
+            <button type="button" class="tier__btn" aria-expanded="true">
+              <span class="tier__left">
+                <span class="tier__num">02</span>
+                <span class="tier__name">Core Runtime · Mac Mini</span>
+                <span class="tier__summary">Router · Watchdog · 32 cron jobs · Recipe API</span>
+              </span>
+              <span class="tier__chev" aria-hidden="true">▸</span>
+            </button>
+            <div class="tier__body">
+              <div class="tier__grid">
+                <div class="svc">
+                  <div class="svc__head"><span class="svc__name">Front-Door Router</span><span class="svc__spec">Claude ↔ Gemini</span></div>
+                  <p class="svc__desc">Routes chat by channel and task tier with warm SQLite sessions and automatic quota failover so conversations never stall.</p>
+                </div>
+                <div class="svc">
+                  <div class="svc__head"><span class="svc__name">Watchdog</span><span class="svc__spec">Crash &amp; limit holds</span></div>
+                  <p class="svc__desc">Detects usage-limit hits and holds until real reset times instead of retry-looping; restarts stalled connections independently.</p>
+                </div>
+                <div class="svc">
+                  <div class="svc__head"><span class="svc__name">Neo Tasks</span><span class="svc__spec">32 cron jobs</span></div>
+                  <p class="svc__desc">Scheduled digests, nightly site exports, and dedicated health-check diagnostics — reliability monitoring, not just scheduled chores.</p>
+                </div>
+                <div class="svc">
+                  <div class="svc__head"><span class="svc__name">Recipe API</span><span class="svc__spec">REST · Node.js</span></div>
+                  <p class="svc__desc">Serves the household recipe store directly to jtmeals.com and ingests new recipes from a shared Discord URL or photo.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tier" data-depth="2">
+            <button type="button" class="tier__btn" aria-expanded="false">
+              <span class="tier__left">
+                <span class="tier__num">03</span>
+                <span class="tier__name">Async AI Dispatch</span>
+                <span class="tier__summary">Isolated subprocesses · shared memory</span>
+              </span>
+              <span class="tier__chev" aria-hidden="true">▸</span>
+            </button>
+            <div class="tier__body">
+              <div class="tier__grid">
+                <div class="svc">
+                  <div class="svc__head"><span class="svc__name">Heavy Dispatch</span><span class="svc__spec">Async subprocesses</span></div>
+                  <p class="svc__desc">Long research runs and batch jobs peel off into isolated background workers so interactive Discord chat stays instant.</p>
+                </div>
+                <div class="svc">
+                  <div class="svc__head"><span class="svc__name">Shared Memory Layer</span><span class="svc__spec">Markdown + JSON</span></div>
+                  <p class="svc__desc">Durable household/project memory plus nightly digests keep every worker and channel in sync across sessions.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tier" data-depth="3">
+            <button type="button" class="tier__btn" aria-expanded="false">
+              <span class="tier__left">
+                <span class="tier__num">04</span>
+                <span class="tier__name">Live Outputs</span>
+                <span class="tier__summary">GitHub · jtmeals.com · joeldoesdata.com</span>
+              </span>
+              <span class="tier__chev" aria-hidden="true">▸</span>
+            </button>
+            <div class="tier__body">
+              <div class="tier__grid">
+                <div class="svc">
+                  <div class="svc__head"><span class="svc__name">GitHub</span><span class="svc__spec">nightly auto-commits</span></div>
+                  <p class="svc__desc">Nightly exports commit fresh commit-history, recipe, and site-stat JSONs straight to main, triggering automated builds.</p>
+                </div>
+                <div class="svc">
+                  <div class="svc__head"><span class="svc__name">jtmeals.com</span><span class="svc__spec">Cloudflare Tunnel</span></div>
+                  <p class="svc__desc">Household recipe browser and meal planner served live from the Mac Mini over an encrypted Cloudflare Tunnel.</p>
+                </div>
+                <div class="svc">
+                  <div class="svc__head"><span class="svc__name">joeldoesdata.com</span><span class="svc__spec">Cloudflare Pages</span></div>
+                  <p class="svc__desc">This portfolio — rebuilt automatically by GitHub Actions whenever nightly stats or site changes land on main.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="layers-hint">tap any layer to slide it out and inspect the services inside</div>
     </div>
   </div>
 </section>

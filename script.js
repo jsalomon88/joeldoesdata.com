@@ -276,6 +276,28 @@ const revealObserver = new IntersectionObserver((entries) => {
 
 document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
 
+/* ─── System Architecture: stacked layers ─────── */
+(function () {
+  const stack = document.getElementById('layersStack');
+  if (!stack) return;
+  const tiers = [...stack.querySelectorAll('.tier')];
+  tiers.forEach((tier) => {
+    const btn = tier.querySelector('.tier__btn');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const wasOpen = tier.classList.contains('is-open');
+      tiers.forEach((t) => {
+        t.classList.remove('is-open');
+        t.querySelector('.tier__btn')?.setAttribute('aria-expanded', 'false');
+      });
+      if (!wasOpen) {
+        tier.classList.add('is-open');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    });
+  });
+})();
+
 /* ─── Projects fanned card-swap stack ─────────── */
 (function () {
   const stage = document.getElementById('swapStage');
