@@ -13,39 +13,6 @@
   }, { passive: true });
 })();
 
-/* ---------- Skill bar loading animation ----------
-   Uses MutationObserver on each stack__col so bars only fire
-   after chrome.js's reveal system has made the column visible.
-   An IO would trigger on DOM intersection (including while the
-   column is still opacity:0), causing the bars to finish before
-   the user ever sees them. */
-(function () {
-  const cols = document.querySelectorAll('.stack__col');
-  if (!cols.length) return;
-
-  const trigger = (col) => {
-    col.querySelectorAll('.bar i').forEach((bar, i) => {
-      setTimeout(() => {
-        bar.style.transition = 'transform 700ms cubic-bezier(0.22,1,0.36,1)';
-        bar.style.transform = 'scaleX(1)';
-      }, i * 70);
-    });
-  };
-
-  const mo = new MutationObserver((mutations) => {
-    for (const m of mutations) {
-      if (m.type !== 'attributes' || m.attributeName !== 'class') continue;
-      const el = m.target;
-      if (el.classList.contains('is-visible') && !el.dataset.barsTriggered) {
-        el.dataset.barsTriggered = '1';
-        trigger(el);
-      }
-    }
-  });
-
-  cols.forEach(col => mo.observe(col, { attributes: true }));
-})();
-
 /* ---------- Count-up numbers ---------- */
 (function () {
   const els = document.querySelectorAll('[data-count]');

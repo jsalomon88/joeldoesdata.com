@@ -165,53 +165,101 @@
     });
   }
 
-  /* Bidirectional Experience ↔ Stack highlighting */
+  /* Bidirectional Experience ↔ Stack pill highlighting (hover, focus, + click-to-pin) */
   const companies = document.querySelectorAll('[data-company]');
-  const skills = document.querySelectorAll('.skill');
+  const pills = document.querySelectorAll('.stack-pill');
+  const syncLabel = document.getElementById('stackSyncLabel');
+  const defaultSyncText = `All ${pills.length} skills`;
+  const COMPANY_LABELS = {
+    agencyanalytics: 'AgencyAnalytics',
+    boldcommerce: 'Bold Commerce',
+    freshbooks: 'FreshBooks',
+    ctc: 'Canadian Tire Corp.'
+  };
   const mapLower = Object.fromEntries(
     Object.entries(SKILL_MAP).map(([k, arr]) => [k, arr.map((s) => s.toLowerCase())])
   );
+  let pinnedPill = null;
 
-  function skillName(skill) {
-    return skill.querySelector('.skill__name')?.textContent.toLowerCase().replace(/\s+/g, ' ').trim() || '';
+  function pillSkillName(pill) {
+    return (pill.dataset.skill || pill.textContent || '').toLowerCase().replace(/\s+/g, ' ').trim();
   }
-  function highlightCompany(company) {
-    const related = mapLower[company] || [];
-    skills.forEach((skill) => {
-      const isRelated = related.some((item) => skillName(skill).includes(item));
-      skill.classList.toggle('is-related', isRelated);
-      skill.classList.toggle('is-muted', Boolean(company) && !isRelated);
+  function setSyncLabel(txt) {
+    if (syncLabel) syncLabel.textContent = txt;
+  }
+  function highlightCompany(companyKey) {
+    const related = mapLower[companyKey] || [];
+    let count = 0;
+    pills.forEach((pill) => {
+      const isRelated = related.includes(pillSkillName(pill));
+      if (isRelated) count++;
+      pill.classList.toggle('is-related', isRelated);
+      pill.classList.toggle('is-muted', Boolean(companyKey) && !isRelated);
     });
     companies.forEach((item) => item.classList.remove('is-related', 'is-muted'));
+    setSyncLabel(`${COMPANY_LABELS[companyKey] || companyKey} · ${count}`);
   }
-  function highlightSkill(skill) {
-    const name = skillName(skill);
-    skills.forEach((item) => item.classList.toggle('is-related', item === skill));
-    skills.forEach((item) => item.classList.toggle('is-muted', item !== skill));
+  function highlightPill(pill) {
+    const name = pillSkillName(pill);
+    pills.forEach((item) => {
+      item.classList.toggle('is-related', item === pill);
+      item.classList.toggle('is-muted', item !== pill);
+    });
+    let roleCount = 0;
     companies.forEach((company) => {
-      const isRelated = (mapLower[company.dataset.company] || []).some((item) => name.includes(item));
+      const isRelated = (mapLower[company.dataset.company] || []).includes(name);
+      if (isRelated) roleCount++;
       company.classList.toggle('is-related', isRelated);
       company.classList.toggle('is-muted', !isRelated);
     });
+    const displayName = pill.dataset.skill || pill.textContent.trim();
+    setSyncLabel(`${displayName} · ${roleCount} role${roleCount !== 1 ? 's' : ''}`);
   }
-  function clearHighlights() {
-    skills.forEach((skill) => skill.classList.remove('is-related', 'is-muted'));
+  function clearHighlights(force) {
+    if (!force && pinnedPill) {
+      highlightPill(pinnedPill);
+      return;
+    }
+    pills.forEach((pill) => {
+      pill.classList.remove('is-related', 'is-muted', 'is-pinned');
+      pill.setAttribute('aria-pressed', 'false');
+    });
     companies.forEach((company) => company.classList.remove('is-related', 'is-muted'));
+    pinnedPill = null;
+    setSyncLabel(defaultSyncText);
   }
+
   companies.forEach((company) => {
     company.addEventListener('mouseenter', () => highlightCompany(company.dataset.company));
     company.addEventListener('focus', () => highlightCompany(company.dataset.company));
-    company.addEventListener('mouseleave', clearHighlights);
-    company.addEventListener('blur', clearHighlights);
+    company.addEventListener('mouseleave', () => clearHighlights(false));
+    company.addEventListener('blur', () => clearHighlights(false));
   });
-  skills.forEach((skill) => {
-    skill.addEventListener('mouseover', () => highlightSkill(skill));
-    skill.addEventListener('focus', () => highlightSkill(skill));
-    skill.addEventListener('mouseout', (event) => {
-      if (!skill.contains(event.relatedTarget)) clearHighlights();
+  pills.forEach((pill) => {
+    pill.addEventListener('mouseenter', () => highlightPill(pill));
+    pill.addEventListener('focus', () => highlightPill(pill));
+    pill.addEventListener('mouseleave', () => clearHighlights(false));
+    pill.addEventListener('blur', () => clearHighlights(false));
+    pill.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (pinnedPill === pill) {
+        clearHighlights(true);
+      } else {
+        pills.forEach((p) => {
+          p.classList.remove('is-pinned');
+          p.setAttribute('aria-pressed', 'false');
+        });
+        pinnedPill = pill;
+        pill.classList.add('is-pinned');
+        pill.setAttribute('aria-pressed', 'true');
+        highlightPill(pill);
+      }
     });
-    skill.addEventListener('blur', clearHighlights);
-    skill.setAttribute('tabindex', '0');
+  });
+  document.addEventListener('click', (e) => {
+    if (pinnedPill && !e.target.closest('.stack-card, .wf-card')) {
+      clearHighlights(true);
+    }
   });
 })();
 

@@ -97,54 +97,67 @@
 </section>
 
 <!-- ======================================================
-     02  STACK  -  skills with bars
+     02  STACK  -  grouped skill pills (synced with Experience)
      ====================================================== -->
 <section class="section section--stack" id="stack">
     <div class="sec-head" data-reveal>
       <span class="section-label"><span class="num">02</span><span>Stack</span></span>
     </div>
 
-    <div class="stack">
-      <!-- col 1 -->
-      <div class="stack__col" data-reveal>
-        <h4 class="stack__cat">Data engineering</h4>
-        <div class="skill" data-skill="sql dbt modelling"><span class="skill__name">SQL</span>          <div class="bar"><i style="--p:100%"></i></div> <span class="skill__level">6 yrs</span></div>
-        <div class="skill"><span class="skill__name">dbt</span>          <div class="bar"><i style="--p:67%"></i></div> <span class="skill__level">4 yrs</span></div>
-        <div class="skill"><span class="skill__name">Snowflake</span>    <div class="bar"><i style="--p:67%"></i></div> <span class="skill__level">4 yrs</span></div>
-        <div class="skill"><span class="skill__name">BigQuery</span>     <div class="bar"><i style="--p:67%"></i></div> <span class="skill__level">4 yrs</span></div>
-        <div class="skill"><span class="skill__name">Data modelling</span><div class="bar"><i style="--p:100%"></i></div> <span class="skill__level">6 yrs</span></div>
+    <div class="stack-card" data-reveal>
+      <div class="stack-card__head">
+        <span class="stack-card__title">Core toolkit · by domain</span>
+        <span class="stack-card__status" id="stackSyncLabel" aria-live="polite">All 21 skills</span>
       </div>
 
-      <!-- col 2 -->
-      <div class="stack__col" data-reveal>
-        <h4 class="stack__cat">Analytics &amp; BI</h4>
-        <div class="skill"><span class="skill__name">Looker</span>            <div class="bar"><i style="--p:50%"></i></div> <span class="skill__level">3 yrs</span></div>
-        <div class="skill"><span class="skill__name">Sigma</span>             <div class="bar"><i style="--p:33%"></i></div> <span class="skill__level">2 yrs</span></div>
-        <div class="skill"><span class="skill__name">Power BI</span>          <div class="bar"><i style="--p:50%"></i></div> <span class="skill__level">3 yrs</span></div>
-        <div class="skill"><span class="skill__name">Metabase</span>          <div class="bar"><i style="--p:50%"></i></div> <span class="skill__level">3 yrs</span></div>
-        <div class="skill"><span class="skill__name">Data storytelling</span> <div class="bar"><i style="--p:100%"></i></div> <span class="skill__level">6 yrs</span></div>
-        <div class="skill"><span class="skill__name">Product &amp; GTM analytics</span><div class="bar"><i style="--p:67%"></i></div> <span class="skill__level">4 yrs</span></div>
-        <div class="skill"><span class="skill__name">Stakeholder comms</span>  <div class="bar"><i style="--p:100%"></i></div> <span class="skill__level">6 yrs</span></div>
-        <div class="skill"><span class="skill__name">A/B testing</span>       <div class="bar"><i style="--p:67%"></i></div> <span class="skill__level">4 yrs</span></div>
+      <div class="stack-groups">
+        <div class="stack-group">
+          <h4 class="stack-group__cat">Data engineering</h4>
+          <div class="stack-pills">
+            <button type="button" class="stack-pill" data-skill="SQL" aria-pressed="false">SQL</button>
+            <button type="button" class="stack-pill" data-skill="dbt" aria-pressed="false">dbt</button>
+            <button type="button" class="stack-pill" data-skill="Snowflake" aria-pressed="false">Snowflake</button>
+            <button type="button" class="stack-pill" data-skill="BigQuery" aria-pressed="false">BigQuery</button>
+            <button type="button" class="stack-pill" data-skill="Data modelling" aria-pressed="false">Data modelling</button>
+          </div>
+        </div>
+
+        <div class="stack-group">
+          <h4 class="stack-group__cat">Analytics &amp; BI</h4>
+          <div class="stack-pills">
+            <button type="button" class="stack-pill" data-skill="Looker" aria-pressed="false">Looker</button>
+            <button type="button" class="stack-pill" data-skill="Sigma" aria-pressed="false">Sigma</button>
+            <button type="button" class="stack-pill" data-skill="Power BI" aria-pressed="false">Power BI</button>
+            <button type="button" class="stack-pill" data-skill="Metabase" aria-pressed="false">Metabase</button>
+            <button type="button" class="stack-pill" data-skill="Data storytelling" aria-pressed="false">Data storytelling</button>
+            <button type="button" class="stack-pill" data-skill="Product & GTM analytics" aria-pressed="false">Product &amp; GTM analytics</button>
+            <button type="button" class="stack-pill" data-skill="Stakeholder comms" aria-pressed="false">Stakeholder comms</button>
+            <button type="button" class="stack-pill" data-skill="A/B testing" aria-pressed="false">A/B testing</button>
+          </div>
+        </div>
+
+        <div class="stack-group">
+          <h4 class="stack-group__cat">Programming</h4>
+          <div class="stack-pills">
+            <button type="button" class="stack-pill" data-skill="Python" aria-pressed="false">Python</button>
+            <button type="button" class="stack-pill" data-skill="Git" aria-pressed="false">Git</button>
+            <button type="button" class="stack-pill" data-skill="HTML / CSS" aria-pressed="false">HTML / CSS</button>
+          </div>
+        </div>
+
+        <div class="stack-group">
+          <h4 class="stack-group__cat">AI &amp; Automation</h4>
+          <div class="stack-pills">
+            <button type="button" class="stack-pill" data-skill="LLM engineering" aria-pressed="false">LLM engineering</button>
+            <button type="button" class="stack-pill" data-skill="Automation" aria-pressed="false">Automation</button>
+            <button type="button" class="stack-pill" data-skill="Agent deployment" aria-pressed="false">Agent deployment</button>
+            <button type="button" class="stack-pill" data-skill="Claude skill authoring" aria-pressed="false">Claude skill authoring</button>
+            <button type="button" class="stack-pill" data-skill="Statistical analysis" aria-pressed="false">Statistical analysis</button>
+          </div>
+        </div>
       </div>
 
-      <!-- col 3 -->
-      <div class="stack__col" data-reveal>
-        <h4 class="stack__cat">Programming</h4>
-        <div class="skill"><span class="skill__name">Python</span>        <div class="bar"><i style="--p:67%"></i></div> <span class="skill__level">4 yrs</span></div>
-        <div class="skill"><span class="skill__name">Git</span>           <div class="bar"><i style="--p:83%"></i></div> <span class="skill__level">5 yrs</span></div>
-        <div class="skill"><span class="skill__name">HTML / CSS</span><div class="bar"><i style="--p:50%"></i></div> <span class="skill__level">3 yrs</span></div>
-      </div>
-
-      <!-- col 4 -->
-      <div class="stack__col" data-reveal>
-        <h4 class="stack__cat">AI &amp; Automation</h4>
-        <div class="skill"><span class="skill__name">LLM engineering</span>    <div class="bar"><i style="--p:67%"></i></div> <span class="skill__level">4 yrs</span></div>
-        <div class="skill"><span class="skill__name">Automation</span>         <div class="bar"><i style="--p:83%"></i></div> <span class="skill__level">5 yrs</span></div>
-        <div class="skill"><span class="skill__name">Agent deployment</span><div class="bar"><i style="--p:33%"></i></div> <span class="skill__level">2 yrs</span></div>
-        <div class="skill"><span class="skill__name">Claude skill authoring</span><div class="bar"><i style="--p:33%"></i></div> <span class="skill__level">2 yrs</span></div>
-        <div class="skill"><span class="skill__name">Statistical analysis</span><div class="bar"><i style="--p:67%"></i></div> <span class="skill__level">4 yrs</span></div>
-      </div>
+      <div class="stack-card__hint">hover or tap any skill to highlight matching roles</div>
     </div>
 </section>
 </div>
