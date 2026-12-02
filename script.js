@@ -38,12 +38,13 @@
     'Looker', 'Sigma', 'Power BI', 'Metabase', 'HubSpot', 'Data storytelling',
     'Product & GTM analytics', 'Stakeholder comms', 'A/B testing',
     'Python', 'Git', 'HTML / CSS', 'LLM engineering', 'Automation',
+    'AI workflow automation', 'System architecture',
     'Agent deployment', 'Claude skill authoring', 'Statistical analysis'
   ];
 
   const SKILL_MAP = {
     agencyanalytics: ALL_SKILLS.filter((s) => s !== 'Power BI'),
-    boldcommerce: ALL_SKILLS.filter((s) => !['Sigma', 'Power BI', 'Metabase', 'HubSpot', 'Airflow', 'Data pipelines', 'Data quality & testing', 'Semantic layer', 'Claude skill authoring', 'Agent deployment'].includes(s)),
+    boldcommerce: ALL_SKILLS.filter((s) => !['Sigma', 'Power BI', 'Metabase', 'HubSpot', 'Airflow', 'Data pipelines', 'Data quality & testing', 'Semantic layer', 'AI workflow automation', 'System architecture', 'Claude skill authoring', 'Agent deployment'].includes(s)),
     freshbooks: ['SQL', 'dbt', 'BigQuery', 'Data modelling', 'Looker', 'Data storytelling', 'Product & GTM analytics', 'Stakeholder comms', 'A/B testing', 'Statistical analysis', 'Automation', 'Git', 'Python'],
     ctc: ['SQL', 'Data modelling', 'Power BI', 'Stakeholder comms', 'Data storytelling', 'Automation']
   };
