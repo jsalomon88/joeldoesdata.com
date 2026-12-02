@@ -124,7 +124,7 @@ const tip = (function () {
   };
   window.addEventListener('scroll', () => api.hide(), { passive: true });
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('svg, .cell')) api.hide();
+    if (!e.target.closest('svg, .cell, .iso-pillar, .scrub-hit')) api.hide();
   });
   return api;
 })();
@@ -196,28 +196,6 @@ function animateCirclesOnScroll(svg, stagger = 80) {
   io.observe(svg);
 }
 
-function animateHeatmapOnScroll(el) {
-  const cells = el.querySelectorAll('.cell');
-  cells.forEach(cell => {
-    cell.style.opacity = '0';
-    cell.style.transform = 'scale(0.4)';
-    cell.style.transition = 'opacity 280ms var(--e-out), transform 280ms var(--e-out)';
-  });
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      e.target.querySelectorAll('.cell').forEach((cell, i) => {
-        setTimeout(() => {
-          cell.style.opacity = '';
-          cell.style.transform = '';
-        }, i * 6);
-      });
-      io.unobserve(e.target);
-    }
-  }, { threshold: 0.15 });
-  io.observe(el);
-}
-
 /* ---------- SVG tooltip helper ----------
    Maps a mousemove event on an SVG to a data-index and shows a tooltip. */
 function addSvgTooltip(svg, viewW, count, labelFn) {
@@ -250,113 +228,371 @@ function addSvgTooltip(svg, viewW, count, labelFn) {
     }
   }
 
-  /* --- Commits bar chart --- */
+  /* --- Linked Commit Trend Range Scrubber + 3D Standing Calendar --- */
   (function () {
-    const svg = document.querySelector('svg.commits');
-    if (!svg || !commitData) return;
-
-    const data = commitData.map(w => w.total);
-    const W = 1200, H = 240, pad = 6;
-    const n = data.length;
-    const maxV = Math.max(...data, 1);
-    const barW = (W - pad * (n + 1)) / n;
-
-    let html = '';
-    for (let i = 0; i < n; i++) {
-      const v = data[i];
-      const h = v === 0 ? 4 : (v / maxV) * (H - 24);
-      const y = H - h;
-      const x = pad + i * (barW + pad);
-      const op = v === 0 ? 0.22 : (0.35 + 0.65 * v / maxV);
-      html += `<rect x="${x}" y="${y}" width="${barW}" height="${h}" fill="var(--accent)" opacity="${op}" rx="1"/>`;
-    }
-    html += `<line x1="0" y1="${H - 2}" x2="${W}" y2="${H - 2}" stroke="var(--hairline)" stroke-width="1"/>`;
-    svg.innerHTML = html;
-    animateBarsOnScroll(svg, H - 2, 28);
-
-    const axis = document.getElementById('commitsAxis');
-    if (axis) {
-      axis.innerHTML = commitData.map((w, i) => {
-        if (i % 3 !== 0) return '<span></span>';
-        const d = new Date(w.week * 1000);
-        return `<span>${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>`;
-      }).join('');
-    }
-
-    addSvgTooltip(svg, W, n, (i) => {
-      const w = commitData[i];
-      const d = new Date(w.week * 1000);
-      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      return `<span style="opacity:.6">Week of ${label}</span> · <b>${w.total}</b> commit${w.total !== 1 ? 's' : ''}`;
-    });
-  })();
-
-  /* --- Heatmap --- */
-  (function () {
-    const el = document.getElementById('heatmap');
-    if (!el || !commitData) return;
+    const scrubSvg = document.getElementById('scrubSvg');
+    const scrubAxis = document.getElementById('scrubAxis');
+    const isoSvg = document.getElementById('isoSvg');
+    const brushTrack = document.getElementById('brushTrack');
+    const brushSel = document.getElementById('brushSel');
+    const handleLeft = document.getElementById('handleLeft');
+    const handleRight = document.getElementById('handleRight');
+    const resetBtn = document.getElementById('resetBrushBtn');
+    const windowBadge = document.getElementById('windowBadge');
+    if (!scrubSvg || !isoSvg || !brushTrack || !commitData || !commitData.length) return;
 
     const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const N = commitData.length;
+    const maxWeek = Math.max(...commitData.map(w => w.total), 1);
     const maxDay = Math.max(...commitData.flatMap(w => w.days), 1);
 
-    const allDays = commitData.flatMap(w =>
-      w.days.map((count, di) => {
-        const ts = w.week * 1000 + di * 86400000;
-        const d = new Date(ts);
-        const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        const dayName = DAY_NAMES[di];
-        const ratio = count / maxDay;
-        const lvl = count === 0 ? 0 : ratio > 0.75 ? 4 : ratio > 0.45 ? 3 : ratio > 0.2 ? 2 : 1;
-        return { count, lvl, label, dayName };
-      })
-    );
+    const maxDayEl = document.getElementById('isoMaxDay');
+    if (maxDayEl) maxDayEl.textContent = String(maxDay);
 
-    el.innerHTML = allDays.map(({ count, lvl, label, dayName }) =>
-      `<div class="cell" data-lvl="${lvl}" data-tip="${dayName} ${label}: ${count} commit${count !== 1 ? 's' : ''}"></div>`
-    ).join('');
+    let rangeStart = 0;
+    let rangeEnd = N - 1;
+    let hoveredWeek = -1;
 
-    el.querySelectorAll('.cell').forEach(cell => {
-      cell.addEventListener('mouseenter', (e) => tip.show(e.clientX, e.clientY, cell.dataset.tip));
-      cell.addEventListener('mousemove', (e) => tip.show(e.clientX, e.clientY, cell.dataset.tip));
-      cell.addEventListener('mouseleave', () => tip.hide());
-    });
-
-    animateHeatmapOnScroll(el);
-
-    // Y-axis: day labels
-    const daysEl = document.getElementById('heatmapDays');
-    if (daysEl) {
-      daysEl.innerHTML = DAY_NAMES.map(d => `<span>${d}</span>`).join('');
+    function fmtDate(tsSec) {
+      return new Date(tsSec * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    }
+    function fmtMonth(tsSec) {
+      return new Date(tsSec * 1000).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
     }
 
-    // X-axis: month labels at each month boundary
-    const weeksEl = document.getElementById('heatmapWeeks');
-    if (weeksEl) {
-      weeksEl.innerHTML = commitData.map((w, i) => {
-        const d = new Date(w.week * 1000);
-        const prev = i > 0 ? new Date(commitData[i - 1].week * 1000) : null;
-        const label = (!prev || d.getMonth() !== prev.getMonth())
-          ? d.toLocaleDateString('en-US', { month: 'short' })
-          : '';
-        return `<span>${label}</span>`;
-      }).join('');
-    }
+    /* --- Weekly commit bar chart + dashed trend line --- */
+    function buildScrubChart() {
+      const W = 960, H = 112;
+      const slotW = W / N;
+      const barW = slotW * 0.56;
 
-    // Size cells to fill the full container width
-    const weeks = commitData.length;
-    function sizeHeatmap() {
-      const availW = el.clientWidth;
-      if (availW > 0 && weeks > 0) {
-        const cellW = Math.floor((availW - 3 * (weeks - 1)) / weeks);
-        if (cellW > 0) {
-          el.style.gridAutoColumns = cellW + 'px';
-          el.style.gridTemplateRows = 'repeat(7, 14px)';
-          if (weeksEl) weeksEl.style.gridAutoColumns = cellW + 'px';
-        }
+      const pts = commitData.map((w, i) => {
+        const x = i * slotW + slotW / 2;
+        const y = H - 10 - (w.total / maxWeek) * (H - 22);
+        return [x, y];
+      });
+
+      let lineD = `M ${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const mx = ((pts[i][0] + pts[i + 1][0]) / 2).toFixed(1);
+        const my = ((pts[i][1] + pts[i + 1][1]) / 2).toFixed(1);
+        lineD += ` Q ${pts[i][0].toFixed(1)},${pts[i][1].toFixed(1)} ${mx},${my}`;
+      }
+      lineD += ` T ${pts[pts.length - 1][0].toFixed(1)},${pts[pts.length - 1][1].toFixed(1)}`;
+
+      let html = `<line x1="0" y1="${H - 8}" x2="${W}" y2="${H - 8}" stroke="var(--hairline-strong)"/>`;
+      commitData.forEach((w, i) => {
+        const h = w.total === 0 ? 4 : Math.max(6, (w.total / maxWeek) * (H - 24));
+        const x = i * slotW + (slotW - barW) / 2;
+        const y = H - 8 - h;
+        html += `<rect class="scrub-bar" data-wi="${i}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--accent)" opacity="${w.total === 0 ? 0.16 : 0.78}"/>`;
+        html += `<rect class="scrub-hit" data-wi="${i}" x="${(i * slotW).toFixed(1)}" y="0" width="${slotW.toFixed(1)}" height="${H}" fill="transparent" style="cursor:pointer"/>`;
+      });
+      html += `<path d="${lineD}" fill="none" stroke="var(--accent)" stroke-opacity="0.34" stroke-width="1.5" stroke-dasharray="3 3" pointer-events="none"/>`;
+      scrubSvg.innerHTML = html;
+
+      scrubSvg.querySelectorAll('.scrub-hit').forEach(hit => {
+        const wi = +hit.dataset.wi;
+        const showTip = (e) => {
+          const w = commitData[wi];
+          tip.show(e.clientX, e.clientY, `<span style="opacity:.65">Week of ${fmtDate(w.week)}</span> · <b>${w.total}</b> commit${w.total !== 1 ? 's' : ''}`);
+        };
+        hit.addEventListener('mouseenter', e => {
+          hoveredWeek = wi;
+          syncHighlights();
+          showTip(e);
+        });
+        hit.addEventListener('mousemove', showTip);
+        hit.addEventListener('mouseleave', () => {
+          hoveredWeek = -1;
+          syncHighlights();
+          tip.hide();
+        });
+        hit.addEventListener('click', () => {
+          if (rangeStart === wi && rangeEnd === wi) {
+            rangeStart = 0; rangeEnd = N - 1;
+          } else {
+            rangeStart = wi; rangeEnd = wi;
+          }
+          syncAll();
+        });
+      });
+
+      if (scrubAxis) {
+        scrubAxis.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
+        scrubAxis.innerHTML = commitData.map((w, i) =>
+          `<span data-wi="${i}">${fmtDate(w.week).replace(' ', '\u00A0')}</span>`
+        ).join('');
       }
     }
-    requestAnimationFrame(sizeHeatmap);
-    window.addEventListener('resize', sizeHeatmap);
+
+    /* --- 3D Isometric Standing Calendar (CSS-variable themed for light & dark mode) --- */
+    const WX = 38, WY = 8.5;
+    const DX = -17, DY = 14.5;
+    const ORIG_X = 200, ORIG_Y = 66;
+    const FILL_RATIO = 0.78;
+
+    function tileCenter(w, d) {
+      return [ORIG_X + w * WX + d * DX, ORIG_Y + w * WY + d * DY];
+    }
+
+    function pillarLevel(count) {
+      if (count === 0) return 0;
+      const r = count / maxDay;
+      if (r <= 0.16) return 1;
+      if (r <= 0.38) return 2;
+      if (r <= 0.70) return 3;
+      return 4;
+    }
+
+    function pillarHeight(count) {
+      if (count === 0) return 3;
+      return 9 + Math.pow(count / maxDay, 0.72) * 68;
+    }
+
+    function buildIsoCalendar() {
+      const ux = WX * FILL_RATIO, uy = WY * FILL_RATIO;
+      const vx = DX * FILL_RATIO, vy = DY * FILL_RATIO;
+
+      const padU = 0.7, padV = 0.75;
+      const pN = tileCenter(-padU, -padV);
+      const pE = tileCenter(N - 1 + padU, -padV);
+      const pS = tileCenter(N - 1 + padU, 6 + padV);
+      const pW = tileCenter(-padU, 6 + padV);
+      const plinthD = 12;
+
+      let svg = `
+        <g class="iso-plinth">
+          <polygon points="${pW[0]},${pW[1]} ${pS[0]},${pS[1]} ${pS[0]},${pS[1] + plinthD} ${pW[0]},${pW[1] + plinthD}" fill="var(--iso-plinth-left)" stroke="var(--iso-plinth-stroke)" stroke-width="1"/>
+          <polygon points="${pS[0]},${pS[1]} ${pE[0]},${pE[1]} ${pE[0]},${pE[1] + plinthD} ${pS[0]},${pS[1] + plinthD}" fill="var(--iso-plinth-right)" stroke="var(--iso-plinth-stroke)" stroke-width="1"/>
+          <polygon points="${pN[0]},${pN[1]} ${pE[0]},${pE[1]} ${pS[0]},${pS[1]} ${pW[0]},${pW[1]}" fill="var(--iso-plinth-top)" stroke="var(--iso-plinth-stroke)" stroke-width="1.1"/>
+        </g>
+      `;
+
+      for (let w = 0; w < N; w++) {
+        const m = fmtMonth(commitData[w].week);
+        const prev = w > 0 ? fmtMonth(commitData[w - 1].week) : null;
+        if (m !== prev || w === 0) {
+          const [lx, ly] = tileCenter(w, -1.25);
+          svg += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-family="var(--font-mono)" font-size="10" fill="var(--ink-3)" letter-spacing="0.08em">${m.toUpperCase()}</text>`;
+        }
+      }
+
+      [0, 2, 4, 6].forEach(d => {
+        const [lx, ly] = tileCenter(-1.18, d);
+        svg += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-3)">${DAY_NAMES[d]}</text>`;
+      });
+
+      for (let w = 0; w < N; w++) {
+        for (let d = 0; d < 7; d++) {
+          const count = commitData[w].days[d];
+          const [cx, cy] = tileCenter(w, d);
+          const h = pillarHeight(count);
+          const lvl = pillarLevel(count);
+
+          const Nx = cx - ux / 2 - vx / 2, Ny = cy - uy / 2 - vy / 2;
+          const Ex = cx + ux / 2 - vx / 2, Ey = cy + uy / 2 - vy / 2;
+          const Sx = cx + ux / 2 + vx / 2, Sy = cy + uy / 2 + vy / 2;
+          const Wx = cx - ux / 2 + vx / 2, Wy = cy - uy / 2 + vy / 2;
+
+          const leftPts  = `${Wx.toFixed(1)},${Wy.toFixed(1)} ${Sx.toFixed(1)},${Sy.toFixed(1)} ${Sx.toFixed(1)},${(Sy - h).toFixed(1)} ${Wx.toFixed(1)},${(Wy - h).toFixed(1)}`;
+          const rightPts = `${Sx.toFixed(1)},${Sy.toFixed(1)} ${Ex.toFixed(1)},${Ey.toFixed(1)} ${Ex.toFixed(1)},${(Ey - h).toFixed(1)} ${Sx.toFixed(1)},${(Sy - h).toFixed(1)}`;
+          const topPts   = `${Nx.toFixed(1)},${(Ny - h).toFixed(1)} ${Ex.toFixed(1)},${(Ey - h).toFixed(1)} ${Sx.toFixed(1)},${(Sy - h).toFixed(1)} ${Wx.toFixed(1)},${(Wy - h).toFixed(1)}`;
+
+          const dateStr = `${DAY_NAMES[d]} ${fmtDate(commitData[w].week + d * 86400)}`;
+          svg += `
+            <g class="iso-pillar" data-wi="${w}" data-di="${d}" data-count="${count}" data-date="${dateStr}">
+              <polygon class="p-left" points="${leftPts}" fill="var(--iso-lvl${lvl}-left)" stroke="var(--iso-stroke-${lvl})" stroke-width="0.8" stroke-linejoin="round"/>
+              <polygon class="p-right" points="${rightPts}" fill="var(--iso-lvl${lvl}-right)" stroke="var(--iso-stroke-${lvl})" stroke-width="0.8" stroke-linejoin="round"/>
+              <polygon class="p-top" points="${topPts}" fill="var(--iso-lvl${lvl}-top)" stroke="var(--iso-stroke-${lvl})" stroke-width="0.9" stroke-linejoin="round"/>
+            </g>
+          `;
+        }
+      }
+
+      isoSvg.innerHTML = svg;
+
+      isoSvg.querySelectorAll('.iso-pillar').forEach(p => {
+        const wi = +p.dataset.wi;
+        const count = +p.dataset.count;
+        const dateStr = p.dataset.date;
+        const showTip = (e) => {
+          tip.show(e.clientX, e.clientY, `<span style="opacity:.65">${dateStr}</span> · <b>${count}</b> commit${count !== 1 ? 's' : ''}`);
+        };
+        p.addEventListener('mouseenter', e => {
+          p.classList.add('is-active');
+          hoveredWeek = wi;
+          syncHighlights();
+          showTip(e);
+        });
+        p.addEventListener('mousemove', showTip);
+        p.addEventListener('mouseleave', () => {
+          p.classList.remove('is-active');
+          hoveredWeek = -1;
+          syncHighlights();
+          tip.hide();
+        });
+      });
+    }
+
+    function syncBrushPosition() {
+      const leftPct = (rangeStart / N) * 100;
+      const rightPct = ((rangeEnd + 1) / N) * 100;
+      brushSel.style.left = leftPct + '%';
+      brushSel.style.width = (rightPct - leftPct) + '%';
+      handleLeft.style.left = leftPct + '%';
+      handleRight.style.left = rightPct + '%';
+      handleLeft.setAttribute('aria-valuemax', String(N - 1));
+      handleRight.setAttribute('aria-valuemax', String(N - 1));
+      handleLeft.setAttribute('aria-valuenow', String(rangeStart));
+      handleRight.setAttribute('aria-valuenow', String(rangeEnd));
+      handleLeft.setAttribute('aria-valuetext', `Week of ${fmtDate(commitData[rangeStart].week)}`);
+      handleRight.setAttribute('aria-valuetext', `Week of ${fmtDate(commitData[rangeEnd].week)}`);
+    }
+
+    function syncStats() {
+      const slice = commitData.slice(rangeStart, rangeEnd + 1);
+      const total = slice.reduce((s, w) => s + w.total, 0);
+      const allDays = slice.flatMap(w =>
+        w.days.map((c, di) => ({ c, label: `${DAY_NAMES[di]} ${fmtDate(w.week + di * 86400)}` }))
+      );
+      const peak = allDays.reduce((best, cur) => cur.c > best.c ? cur : best, { c: 0, label: '—' });
+      const activeDays = allDays.filter(d => d.c > 0).length;
+      const wks = slice.length;
+
+      const elTotal = document.getElementById('statTotal');
+      const elTotalLbl = document.getElementById('statTotalLbl');
+      const elPeak = document.getElementById('statPeakDay');
+      const elPeakLbl = document.getElementById('statPeakDayLbl');
+      const elActive = document.getElementById('statActiveDays');
+      const elActiveLbl = document.getElementById('statActiveDaysLbl');
+
+      if (elTotal) elTotal.textContent = String(total);
+      if (elTotalLbl) elTotalLbl.textContent = `Commits · ${wks} wk${wks !== 1 ? 's' : ''}`;
+      if (elPeak) elPeak.textContent = String(peak.c);
+      if (elPeakLbl) elPeakLbl.textContent = peak.c > 0 ? `Peak · ${peak.label}` : 'Peak day';
+      if (elActive) elActive.textContent = String(activeDays);
+      if (elActiveLbl) elActiveLbl.textContent = `Active of ${wks * 7} days`;
+
+      const isFull = rangeStart === 0 && rangeEnd === N - 1;
+      if (resetBtn) resetBtn.classList.toggle('is-visible', !isFull);
+      if (windowBadge) {
+        windowBadge.textContent = isFull
+          ? `All ${N} weeks`
+          : `${fmtDate(commitData[rangeStart].week)} → ${fmtDate(commitData[rangeEnd].week + 6 * 86400)}`;
+      }
+    }
+
+    function syncHighlights() {
+      scrubSvg.querySelectorAll('.scrub-bar').forEach(b => {
+        const wi = +b.dataset.wi;
+        const inRange = wi >= rangeStart && wi <= rangeEnd;
+        b.classList.toggle('is-dim', !inRange);
+        b.classList.toggle('is-hover', wi === hoveredWeek);
+      });
+      if (scrubAxis) {
+        scrubAxis.querySelectorAll('span').forEach(sp => {
+          const wi = +sp.dataset.wi;
+          sp.classList.toggle('in-range', wi >= rangeStart && wi <= rangeEnd);
+        });
+      }
+      isoSvg.querySelectorAll('.iso-pillar').forEach(p => {
+        const wi = +p.dataset.wi;
+        const inRange = wi >= rangeStart && wi <= rangeEnd;
+        p.classList.toggle('is-dim', !inRange);
+        p.classList.toggle('is-week-hl', wi === hoveredWeek && inRange);
+      });
+    }
+
+    function syncAll() {
+      syncBrushPosition();
+      syncStats();
+      syncHighlights();
+    }
+
+    function attachDrag(el, mode) {
+      el.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        el.setPointerCapture(e.pointerId);
+        el.classList.add('is-dragging');
+        const rect = brushTrack.getBoundingClientRect();
+        if (!rect.width) return;
+        const startX = e.clientX;
+        const origS = rangeStart, origE = rangeEnd;
+        const span = origE - origS;
+
+        function onMove(ev) {
+          const frac = (ev.clientX - rect.left) / rect.width;
+          if (mode === 'left') {
+            const idx = Math.max(0, Math.min(rangeEnd, Math.round(frac * N)));
+            if (idx !== rangeStart) { rangeStart = idx; syncAll(); }
+          } else if (mode === 'right') {
+            const idx = Math.max(rangeStart, Math.min(N - 1, Math.round(frac * N) - 1));
+            if (idx !== rangeEnd) { rangeEnd = idx; syncAll(); }
+          } else if (mode === 'window') {
+            const deltaWks = Math.round(((ev.clientX - startX) / rect.width) * N);
+            const nextS = Math.max(0, Math.min(N - 1 - span, origS + deltaWks));
+            if (nextS !== rangeStart) {
+              rangeStart = nextS;
+              rangeEnd = nextS + span;
+              syncAll();
+            }
+          }
+        }
+        function onUp() {
+          el.classList.remove('is-dragging');
+          el.removeEventListener('pointermove', onMove);
+          el.removeEventListener('pointerup', onUp);
+          el.removeEventListener('pointercancel', onUp);
+        }
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', onUp);
+        el.addEventListener('pointercancel', onUp);
+      });
+    }
+
+    function attachKeys(el, mode) {
+      el.addEventListener('keydown', e => {
+        let handled = true;
+        if (e.key === 'ArrowLeft') {
+          if (mode === 'left') rangeStart = Math.max(0, rangeStart - 1);
+          else rangeEnd = Math.max(rangeStart, rangeEnd - 1);
+        } else if (e.key === 'ArrowRight') {
+          if (mode === 'left') rangeStart = Math.min(rangeEnd, rangeStart + 1);
+          else rangeEnd = Math.min(N - 1, rangeEnd + 1);
+        } else if (e.key === 'Home') {
+          if (mode === 'left') rangeStart = 0;
+          else rangeEnd = rangeStart;
+        } else if (e.key === 'End') {
+          if (mode === 'left') rangeStart = rangeEnd;
+          else rangeEnd = N - 1;
+        } else {
+          handled = false;
+        }
+        if (handled) {
+          e.preventDefault();
+          syncAll();
+        }
+      });
+    }
+
+    attachDrag(handleLeft, 'left');
+    attachDrag(handleRight, 'right');
+    attachDrag(brushSel, 'window');
+    attachKeys(handleLeft, 'left');
+    attachKeys(handleRight, 'right');
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        rangeStart = 0;
+        rangeEnd = N - 1;
+        syncAll();
+      });
+    }
+
+    buildScrubChart();
+    buildIsoCalendar();
+    syncAll();
   })();
 
   /* --- Tokens histogram --- */

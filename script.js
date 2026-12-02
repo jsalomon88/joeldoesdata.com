@@ -2,21 +2,6 @@
    joeldoesdata.com — scroll interactions
    ============================================= */
 
-/* Center the shorter Experience column against Stack on desktop only. */
-window.addEventListener('load', () => {
-  const experience = document.getElementById('experience');
-  const stack = document.getElementById('stack');
-  if (!experience || !stack) return;
-  function centerColumns() {
-    const desktop = window.matchMedia('(min-width: 1025px)').matches;
-    experience.style.transform = '';
-    experience.style.setProperty('--stack-content-height', desktop ? `${stack.querySelector('.stack')?.offsetHeight || 0}px` : '0px');
-  }
-  window.addEventListener('load', centerColumns);
-  window.addEventListener('resize', centerColumns);
-  requestAnimationFrame(centerColumns);
-});
-
 /* ─── Cabin light switch ──────────────────────── */
 (function () {
   const toggle = document.getElementById('theme-switch');
@@ -41,22 +26,157 @@ window.addEventListener('load', () => {
   render();
 })();
 
-/* ─── Experience-to-skill highlighting ───────── */
+/* ─── Experience Trace Waterfall + Stack sync ─── */
 (function () {
+  const wfAxis = document.getElementById('wfAxis');
+  const wfRows = document.getElementById('wfRows');
+  const wfSpan = document.getElementById('wfSpan');
+
+  const ALL_SKILLS = [
+    'SQL', 'dbt', 'Snowflake', 'BigQuery', 'Data modelling',
+    'Looker', 'Sigma', 'Power BI', 'Metabase', 'Data storytelling',
+    'Product & GTM analytics', 'Stakeholder comms', 'A/B testing',
+    'Python', 'Git', 'HTML / CSS', 'LLM engineering', 'Automation',
+    'Agent deployment', 'Claude skill authoring', 'Statistical analysis'
+  ];
+
+  const SKILL_MAP = {
+    agencyanalytics: ALL_SKILLS.filter((s) => s !== 'Power BI'),
+    boldcommerce: ALL_SKILLS.filter((s) => !['Sigma', 'Power BI', 'Metabase', 'Claude skill authoring', 'Agent deployment'].includes(s)),
+    freshbooks: ['SQL', 'dbt', 'BigQuery', 'Data modelling', 'Looker', 'Data storytelling', 'Product & GTM analytics', 'Stakeholder comms', 'A/B testing', 'Statistical analysis', 'Automation', 'Git', 'Python'],
+    ctc: ['SQL', 'Data modelling', 'Power BI', 'Stakeholder comms', 'Data storytelling', 'Automation']
+  };
+
+  if (wfAxis && wfRows) {
+    const now = new Date();
+    const nowYear = now.getFullYear() + (now.getMonth() + 0.5) / 12;
+    const MIN_Y = 2019.75;
+    const MAX_Y = Math.max(2026.95, nowYear + 0.15);
+
+    const aaMonths = Math.max(1, (now.getFullYear() - 2025) * 12 + (now.getMonth() + 1 - 8));
+    const aaYrs = Math.floor(aaMonths / 12);
+    const aaRem = aaMonths % 12;
+    const aaDurStr = aaYrs > 0
+      ? (aaRem > 0 ? `${aaYrs}y ${aaRem}mo` : `${aaYrs} yr`)
+      : `${aaMonths} mos`;
+
+    if (wfSpan) {
+      const totalYrs = Math.max(6, Math.floor(nowYear - 2020.17));
+      wfSpan.textContent = `${totalYrs}+ yrs · 2020 → present`;
+    }
+
+    const ROLES = [
+      {
+        id: 'aa', companyKey: 'agencyanalytics', company: 'AgencyAnalytics',
+        role: 'Analytics Engineer · Remote', start: 2025.67, end: nowYear,
+        dur: aaDurStr, yrLabel: '2025 → now', current: true, tint: 'current',
+        note: 'Owning analytics engineering, warehouse modelling, BI, and AI/automation workflows.'
+      },
+      {
+        id: 'bold', companyKey: 'boldcommerce', company: 'Bold Commerce',
+        role: 'Data Analyst · Remote', start: 2024.83, end: 2025.67,
+        dur: '10 mos', yrLabel: '2024–25', tint: 't1',
+        note: 'Product & GTM analytics across Snowflake/dbt, experimentation, and executive reporting.'
+      },
+      {
+        id: 'fb', companyKey: 'freshbooks', company: 'FreshBooks',
+        role: 'Data Analyst · Toronto, ON', start: 2022.67, end: 2024.83,
+        dur: '2y 2mo', yrLabel: '2022–2024', tint: 't2',
+        note: '2+ years on BigQuery, dbt, Looker, A/B testing, and self-serve stakeholder analytics.'
+      },
+      {
+        id: 'ctc-ba', companyKey: 'ctc', company: 'Canadian Tire Corp.',
+        role: 'Business Analyst · Toronto, ON', start: 2021.92, end: 2022.67,
+        dur: '10 mos', yrLabel: '2021–22', tint: 't3',
+        note: 'Enterprise SQL reporting, Power BI dashboards, and cross-functional planning.'
+      },
+      {
+        id: 'ctc-fa', companyKey: 'ctc', company: 'Canadian Tire Corp.',
+        role: 'Forecast Analyst · Toronto, ON', start: 2020.17, end: 2021.92,
+        dur: '1y 10mo', yrLabel: '2020–2021', tint: 't3',
+        note: 'Demand forecasting, inventory models, and automated reporting across retail categories.'
+      }
+    ];
+
+    const pct = (y) => ((y - MIN_Y) / (MAX_Y - MIN_Y)) * 100;
+    const endTickYear = Math.max(2026, now.getFullYear());
+    const years = [];
+    for (let yr = 2020; yr <= endTickYear; yr++) years.push(yr);
+    const nowPct = pct(nowYear);
+    const axisYears = years.filter((yr) => nowPct - pct(yr) >= 7);
+
+    wfAxis.innerHTML = axisYears.map((yr) =>
+      `<span class="wf-tick" style="left:${pct(yr).toFixed(2)}%">${yr}</span>`
+    ).join('') + `<span class="wf-tick" style="left:${nowPct.toFixed(2)}%">NOW</span>`;
+
+    const gridlines = years.map((yr) =>
+      `<span class="wf-gridline" style="left:${pct(yr).toFixed(2)}%"></span>`
+    ).join('') + `<span class="wf-gridline wf-gridline--now" style="left:${pct(nowYear).toFixed(2)}%"></span>`;
+
+    wfRows.innerHTML = `<div class="wf-gridlines" aria-hidden="true">${gridlines}</div>` + ROLES.map((r) => {
+      const left = pct(r.start);
+      const width = Math.max(9, pct(r.end) - left);
+      const skills = SKILL_MAP[r.companyKey] || [];
+      const previewChips = skills.slice(0, 7).map((s) => `<span class="wf-chip">${s}</span>`).join('')
+        + (skills.length > 7 ? `<span class="wf-chip">+${skills.length - 7} more</span>` : '');
+      return `
+        <div class="wf-row wf-row--${r.tint}" data-company="${r.companyKey}" role="button" tabindex="0" aria-expanded="false">
+          <div class="wf-row__meta">
+            <div class="wf-row__co">
+              <span>${r.company}</span>
+              <span class="wf-row__role">${r.role}</span>
+            </div>
+            <span class="wf-row__dur">${r.dur}</span>
+          </div>
+          <div class="wf-track">
+            <div class="wf-bar" style="left:${left.toFixed(2)}%; width:${width.toFixed(2)}%;">
+              <span class="wf-bar__yr">${r.yrLabel}</span>
+              ${r.current ? '<span class="wf-live-dot" aria-hidden="true"></span>' : ''}
+            </div>
+          </div>
+          <div class="wf-drawer">
+            <p class="wf-drawer__note">${r.note}</p>
+            <div class="wf-chips">${previewChips}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const rowEls = wfRows.querySelectorAll('.wf-row');
+    function toggleRow(row) {
+      const wasOpen = row.classList.contains('is-expanded');
+      rowEls.forEach((r) => {
+        r.classList.remove('is-expanded');
+        r.setAttribute('aria-expanded', 'false');
+      });
+      if (!wasOpen) {
+        row.classList.add('is-expanded');
+        row.setAttribute('aria-expanded', 'true');
+      }
+    }
+    rowEls.forEach((row) => {
+      row.addEventListener('click', () => toggleRow(row));
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleRow(row);
+        }
+      });
+    });
+  }
+
+  /* Bidirectional Experience ↔ Stack highlighting */
   const companies = document.querySelectorAll('[data-company]');
   const skills = document.querySelectorAll('.skill');
-  const allSkills = ['sql', 'dbt', 'snowflake', 'bigquery', 'data modelling', 'looker', 'sigma', 'power bi', 'metabase', 'data storytelling', 'product & gtm analytics', 'stakeholder comms', 'a/b testing', 'python', 'git', 'html / css', 'llm engineering', 'automation', 'agent deployment', 'claude skill authoring', 'statistical analysis'];
-  const map = {
-    agencyanalytics: allSkills.filter((skill) => skill !== 'power bi'),
-    boldcommerce: allSkills.filter((skill) => !['sigma', 'power bi', 'metabase', 'claude skill authoring', 'agent deployment'].includes(skill)),
-    freshbooks: ['sql', 'dbt', 'bigquery', 'data modelling', 'looker', 'data storytelling', 'product & gtm analytics', 'stakeholder comms', 'a/b testing', 'statistical analysis', 'automation', 'git', 'python'],
-    ctc: ['sql', 'data modelling', 'power bi', 'stakeholder comms', 'data storytelling', 'automation']
-  };
+  const mapLower = Object.fromEntries(
+    Object.entries(SKILL_MAP).map(([k, arr]) => [k, arr.map((s) => s.toLowerCase())])
+  );
+
   function skillName(skill) {
     return skill.querySelector('.skill__name')?.textContent.toLowerCase().replace(/\s+/g, ' ').trim() || '';
   }
   function highlightCompany(company) {
-    const related = map[company] || [];
+    const related = mapLower[company] || [];
     skills.forEach((skill) => {
       const isRelated = related.some((item) => skillName(skill).includes(item));
       skill.classList.toggle('is-related', isRelated);
@@ -69,7 +189,7 @@ window.addEventListener('load', () => {
     skills.forEach((item) => item.classList.toggle('is-related', item === skill));
     skills.forEach((item) => item.classList.toggle('is-muted', item !== skill));
     companies.forEach((company) => {
-      const isRelated = (map[company.dataset.company] || []).some((item) => name.includes(item));
+      const isRelated = (mapLower[company.dataset.company] || []).some((item) => name.includes(item));
       company.classList.toggle('is-related', isRelated);
       company.classList.toggle('is-muted', !isRelated);
     });
@@ -107,19 +227,6 @@ const revealObserver = new IntersectionObserver((entries) => {
 }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
 
 document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
-
-/* ─── Dynamic role duration ───────────────────── */
-
-document.querySelectorAll('.timeline-duration[data-start]').forEach(el => {
-  const [y, m] = el.dataset.start.split('-').map(Number);
-  const now = new Date();
-  const months = (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m);
-  const yrs = Math.floor(months / 12);
-  const mos = months % 12;
-  el.textContent = yrs > 0
-    ? (mos > 0 ? `${yrs} yr ${mos} mo` : `${yrs} yr`)
-    : `${months} mos`;
-});
 
 /* ─── Projects fanned card-swap stack ─────────── */
 (function () {
