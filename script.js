@@ -54,8 +54,10 @@
     const MAX_Y = Math.max(2026.95, nowYear + 0.15);
 
     const aaMonths = Math.max(1, (now.getFullYear() - 2025) * 12 + (now.getMonth() + 1 - 8));
-    const aaDurStr = aaMonths >= 12
-      ? `${Math.floor(aaMonths / 12)}y ${aaMonths % 12}mo`
+    const aaYrs = Math.floor(aaMonths / 12);
+    const aaRem = aaMonths % 12;
+    const aaDurStr = aaYrs > 0
+      ? (aaRem > 0 ? `${aaYrs}y ${aaRem}mo` : `${aaYrs} yr`)
       : `${aaMonths} mos`;
 
     if (wfSpan) {
@@ -100,10 +102,12 @@
     const endTickYear = Math.max(2026, now.getFullYear());
     const years = [];
     for (let yr = 2020; yr <= endTickYear; yr++) years.push(yr);
+    const nowPct = pct(nowYear);
+    const axisYears = years.filter((yr) => nowPct - pct(yr) >= 7);
 
-    wfAxis.innerHTML = years.map((yr) =>
+    wfAxis.innerHTML = axisYears.map((yr) =>
       `<span class="wf-tick" style="left:${pct(yr).toFixed(2)}%">${yr}</span>`
-    ).join('') + `<span class="wf-tick" style="left:${pct(nowYear).toFixed(2)}%">NOW</span>`;
+    ).join('') + `<span class="wf-tick" style="left:${nowPct.toFixed(2)}%">NOW</span>`;
 
     const gridlines = years.map((yr) =>
       `<span class="wf-gridline" style="left:${pct(yr).toFixed(2)}%"></span>`

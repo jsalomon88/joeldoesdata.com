@@ -374,13 +374,13 @@ function addSvgTooltip(svg, viewW, count, labelFn) {
         const prev = w > 0 ? fmtMonth(commitData[w - 1].week) : null;
         if (m !== prev || w === 0) {
           const [lx, ly] = tileCenter(w, -1.25);
-          svg += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-family="var(--font-mono)" font-size="10" fill="var(--ink-4)" letter-spacing="0.08em">${m.toUpperCase()}</text>`;
+          svg += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-family="var(--font-mono)" font-size="10" fill="var(--ink-3)" letter-spacing="0.08em">${m.toUpperCase()}</text>`;
         }
       }
 
       [0, 2, 4, 6].forEach(d => {
         const [lx, ly] = tileCenter(-1.18, d);
-        svg += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-4)">${DAY_NAMES[d]}</text>`;
+        svg += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-3)">${DAY_NAMES[d]}</text>`;
       });
 
       for (let w = 0; w < N; w++) {
@@ -516,6 +516,7 @@ function addSvgTooltip(svg, viewW, count, labelFn) {
         el.setPointerCapture(e.pointerId);
         el.classList.add('is-dragging');
         const rect = brushTrack.getBoundingClientRect();
+        if (!rect.width) return;
         const startX = e.clientX;
         const origS = rangeStart, origE = rangeEnd;
         const span = origE - origS;

@@ -207,7 +207,7 @@
   transform: translateX(-50%);
   font-family: var(--font-mono);
   font-size: 9.5px;
-  color: var(--ink-4);
+  color: var(--ink-3);
   letter-spacing: 0.04em;
 }
 .wf-tick:first-child { transform: translateX(0); }
@@ -381,7 +381,7 @@
   text-align: center;
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--ink-4);
+  color: var(--ink-3);
   margin-top: 12px;
   letter-spacing: 0.04em;
 }
@@ -588,7 +588,7 @@
   font-size: 10px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ink-4);
+  color: var(--ink-3);
   margin-top: 5px;
 }
 
@@ -621,7 +621,7 @@
   padding: 12px 0 4px;
   border-top: 1px solid var(--hairline);
   user-select: none;
-  touch-action: none;
+  touch-action: pan-y;
 }
 .scrub-label-row {
   display: flex;
@@ -634,7 +634,7 @@
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ink-4);
+  color: var(--ink-3);
 }
 .scrub-window-badge { color: var(--ink-1); font-weight: 500; }
 .scrub-stage {
@@ -661,6 +661,7 @@
   margin-top: 6px;
   display: flex;
   align-items: center;
+  touch-action: none;
 }
 .brush-rail {
   position: absolute;
@@ -713,7 +714,7 @@
   margin-top: 4px;
   font-family: var(--font-mono);
   font-size: 9.5px;
-  color: var(--ink-4);
+  color: var(--ink-3);
   text-align: center;
 }
 .scrub-axis span.in-range { color: var(--ink-1); font-weight: 500; }
@@ -770,7 +771,7 @@
   text-align: center;
   font-family: var(--font-mono);
   font-size: 10.5px;
-  color: var(--ink-4);
+  color: var(--ink-3);
   margin-top: 8px;
   letter-spacing: 0.04em;
 }
