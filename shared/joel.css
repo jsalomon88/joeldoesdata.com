@@ -377,14 +377,6 @@
   border: 1px solid var(--hairline-strong);
   color: var(--ink-2);
 }
-.wf-hint {
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--ink-3);
-  margin-top: 12px;
-  letter-spacing: 0.04em;
-}
 
 /* Experience and Stack share the standard 1280px .shell container; narrow screens stack vertically. */
 @media (min-width: 1025px) {
@@ -402,16 +394,9 @@
   #experience, #stack { padding-top: var(--s-6); }
 }
 
-/* ---------- STACK: GROUPED PILL CARD ---------- */
+/* ---------- STACK: GROUPED PILLS ON STONE CANVAS ---------- */
 .stack-card {
-  background: var(--bg-2);
-  border: 1.5px solid var(--swap-border);
-  border-radius: 16px;
-  padding: 20px 20px 16px;
-  box-shadow: 0 12px 24px rgba(39, 36, 29, 0.10);
-}
-.theme-dark .stack-card {
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.42);
+  padding: 4px 0 0;
 }
 .stack-card__head {
   display: flex;
@@ -419,9 +404,9 @@
   align-items: baseline;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--hairline-strong);
+  margin-bottom: 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
 }
 .stack-card__title {
   font-family: var(--font-mono);
@@ -486,17 +471,6 @@
 }
 .stack-pill.is-muted { opacity: 0.28; }
 .stack-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.stack-card__hint {
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--ink-3);
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--hairline);
-  letter-spacing: 0.04em;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .stack-pill, .wf-row, .wf-bar, .wf-live-dot, .iso-pillar, .scrub-bar, .brush-handle, .reset-btn,
@@ -800,15 +774,6 @@
 .iso-pillar.is-active { transform: translateY(-6px); }
 .iso-pillar.is-active .p-top { stroke: var(--accent); stroke-width: 1.8; }
 
-.iso-hint {
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--ink-3);
-  margin-top: 8px;
-  letter-spacing: 0.04em;
-}
-
 /* ---------- DEMO CHARTS ---------- */
 .demo { margin-bottom: var(--s-8); }
 .demo__head { margin-bottom: var(--s-5); }
@@ -1039,14 +1004,6 @@
   color: var(--ink-1);
 }
 .swap-iconbtn svg { width: 15px; height: 15px; }
-.swap-hint {
-  text-align: center;
-  font-size: 11px;
-  color: var(--ink-4);
-  margin-top: 12px;
-  font-family: var(--font-mono);
-  letter-spacing: 0.04em;
-}
 @media (max-width: 540px) {
   .swap-stage {
     --step-x: 24px;
@@ -1197,14 +1154,7 @@
 }
 
 .layers-card {
-  background: var(--swap-tint-0);
-  border: 1.5px solid var(--swap-border);
-  border-radius: 16px;
-  padding: 22px 24px 20px;
-  box-shadow: 0 12px 24px rgba(39, 36, 29, 0.14);
-}
-.theme-dark .layers-card {
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.42);
+  padding: 0;
 }
 
 .layers-topbar {
@@ -1401,15 +1351,6 @@
   margin: 0;
 }
 
-.layers-hint {
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--ink-3);
-  margin-top: 14px;
-  letter-spacing: 0.04em;
-}
-
 /* ---------- CHART TOOLTIP ---------- */
 .chart-tip {
   position: fixed;
@@ -1523,8 +1464,8 @@
   .hero__links { grid-template-columns: repeat(3, 1fr); margin-top: var(--s-5); }
   .hero-link { padding: var(--s-2) 0; }
 
-  /* Activity + Experience + Stack + Architecture cards on narrow screens */
-  .act-card, .wf-card, .stack-card, .layers-card { padding: 16px 14px; }
+  /* Activity + Experience cards on narrow screens */
+  .act-card, .wf-card { padding: 16px 14px; }
   .layers-wrap { grid-template-columns: 18px minmax(0, 1fr); gap: 10px; }
   .tier.is-open { transform: translateX(3px); }
   .stack-pill { font-size: 11px; padding: 5px 9px; }
