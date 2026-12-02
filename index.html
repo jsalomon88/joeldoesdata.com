@@ -85,52 +85,15 @@
       <span class="section-label"><span class="num">01</span><span>Experience</span></span>
     </div>
 
-    <ol class="timeline">
-      <li class="timeline__item timeline__item--current" data-reveal data-company="agencyanalytics" tabindex="0">
-        <div class="timeline__when"><span class="dur timeline-duration" data-start="2025-08">12 mos</span><span class="yrs">2025 →</span></div>
-        <div class="timeline__dot"></div>
-        <div class="timeline__what">
-          <div class="timeline__head"><h3>AgencyAnalytics</h3></div>
-          <div class="timeline__role">Data Analyst · Remote</div>
-        </div>
-      </li>
-
-      <li class="timeline__item" data-reveal data-company="boldcommerce" tabindex="0">
-        <div class="timeline__when"><span class="dur">10 mos</span><span class="yrs">2024  -  2025</span></div>
-        <div class="timeline__dot"></div>
-        <div class="timeline__what">
-          <div class="timeline__head"><h3>Bold Commerce</h3></div>
-          <div class="timeline__role">Data Analyst · Remote</div>
-        </div>
-      </li>
-
-      <li class="timeline__item" data-reveal data-company="freshbooks" tabindex="0">
-        <div class="timeline__when"><span class="dur">2y 2mo</span><span class="yrs">2022  -  2024</span></div>
-        <div class="timeline__dot"></div>
-        <div class="timeline__what">
-          <div class="timeline__head"><h3>FreshBooks</h3></div>
-          <div class="timeline__role">Data Analyst · Toronto, ON</div>
-        </div>
-      </li>
-
-      <li class="timeline__item" data-reveal data-company="ctc" tabindex="0">
-        <div class="timeline__when"><span class="dur">10 mos</span><span class="yrs">2021  -  2022</span></div>
-        <div class="timeline__dot"></div>
-        <div class="timeline__what">
-          <div class="timeline__head"><h3>Canadian Tire Corporation</h3></div>
-          <div class="timeline__role">Business Analyst · Toronto, ON</div>
-        </div>
-      </li>
-
-      <li class="timeline__item" data-reveal data-company="ctc" tabindex="0">
-        <div class="timeline__when"><span class="dur">1y 10mo</span><span class="yrs">2019  -  2021</span></div>
-        <div class="timeline__dot"></div>
-        <div class="timeline__what">
-          <div class="timeline__head"><h3>Canadian Tire Corporation</h3></div>
-          <div class="timeline__role">Forecast Analyst · Toronto, ON</div>
-        </div>
-      </li>
-    </ol>
+    <div class="wf-card" data-reveal>
+      <div class="wf-head">
+        <span class="wf-head__title">Career span · proportional duration</span>
+        <span class="wf-head__span" id="wfSpan">6+ yrs · 2020 → present</span>
+      </div>
+      <div class="wf-axis" id="wfAxis" aria-hidden="true"></div>
+      <div class="wf-rows" id="wfRows"></div>
+      <div class="wf-hint">hover to highlight stack · click any role for details</div>
+    </div>
 </section>
 
 <!-- ======================================================
@@ -196,36 +159,64 @@
       <span class="section-label"><span class="num">03</span><span>Activity</span></span>
     </div>
 
-    <div class="chart">
-      <div class="chart__head">
-        <h4>GitHub commits <span class="chart__sub"> -  last 12 weeks</span></h4>
-        <span class="chart__legend"><i class="dot dot--accent"></i>Commits</span>
-      </div>
-      <div class="chart__frame">
-        <svg class="commits" viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true"></svg>
-      </div>
-      <div class="chart__axis" id="commitsAxis"></div>
-    </div>
-
-    <div class="chart">
-      <div class="chart__head">
-        <h4>Contribution heatmap <span class="chart__sub"> -  last 12 weeks</span></h4>
-        <span class="chart__legend">
-          <span>Less</span>
-          <i class="heat-sw" style="opacity:.1"></i>
-          <i class="heat-sw" style="opacity:.3"></i>
-          <i class="heat-sw" style="opacity:.55"></i>
-          <i class="heat-sw" style="opacity:.8"></i>
-          <i class="heat-sw" style="opacity:1"></i>
-          <span>More</span>
-        </span>
-      </div>
-      <div class="heatmap-outer">
-        <div class="heatmap-yaxis" id="heatmapDays"></div>
-        <div class="heatmap-body">
-          <div class="heatmap" id="heatmap"></div>
-          <div class="heatmap-xaxis" id="heatmapWeeks"></div>
+    <div class="act-card" data-reveal>
+      <div class="act-top">
+        <div class="act-stats">
+          <div>
+            <div class="act-stat__val" id="statTotal">—</div>
+            <div class="act-stat__lbl" id="statTotalLbl">Commits · 12 wks</div>
+          </div>
+          <div>
+            <div class="act-stat__val" id="statPeakDay">—</div>
+            <div class="act-stat__lbl" id="statPeakDayLbl">Peak day</div>
+          </div>
+          <div>
+            <div class="act-stat__val" id="statActiveDays">—</div>
+            <div class="act-stat__lbl" id="statActiveDaysLbl">Active days</div>
+          </div>
         </div>
+
+        <div class="act-controls">
+          <button class="reset-btn" id="resetBrushBtn" type="button">Reset range</button>
+        </div>
+      </div>
+
+      <!-- Linked Weekly Commit Trend + Range Scrubber -->
+      <div class="scrub-wrap" id="scrubWrap">
+        <div class="scrub-label-row">
+          <span>Weekly commit trend · drag handles to filter calendar</span>
+          <span class="scrub-window-badge" id="windowBadge">All 12 weeks</span>
+        </div>
+        <div class="scrub-stage">
+          <svg class="scrub-svg" id="scrubSvg" viewBox="0 0 960 112" preserveAspectRatio="none" aria-label="Weekly commit trend"></svg>
+        </div>
+        <div class="brush-track" id="brushTrack">
+          <div class="brush-rail"></div>
+          <div class="brush-sel" id="brushSel"></div>
+          <div class="brush-handle" id="handleLeft" role="slider" aria-label="Range start week" aria-valuemin="0" aria-valuemax="11" aria-valuenow="0" tabindex="0"></div>
+          <div class="brush-handle" id="handleRight" role="slider" aria-label="Range end week" aria-valuemin="0" aria-valuemax="11" aria-valuenow="11" tabindex="0"></div>
+        </div>
+        <div class="scrub-axis" id="scrubAxis"></div>
+      </div>
+
+      <!-- 3D Isometric Standing Calendar -->
+      <div class="iso-section">
+        <div class="iso-head">
+          <span class="iso-head__title">Daily contribution terrain · height = commits</span>
+          <span class="chart__legend">
+            <span>0</span>
+            <i class="heat-sw heat-sw--iso0"></i>
+            <i class="heat-sw heat-sw--iso1"></i>
+            <i class="heat-sw heat-sw--iso2"></i>
+            <i class="heat-sw heat-sw--iso3"></i>
+            <i class="heat-sw heat-sw--iso4"></i>
+            <span id="isoMaxDay">—</span>
+          </span>
+        </div>
+        <div class="iso-wrap">
+          <svg class="iso-svg" id="isoSvg" viewBox="0 0 680 288" role="img" aria-label="3D isometric commit calendar"></svg>
+        </div>
+        <div class="iso-hint">hover any pillar or week bar to cross-highlight · drag handles above to isolate a sprint</div>
       </div>
     </div>
 
