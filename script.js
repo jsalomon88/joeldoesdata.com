@@ -26,6 +26,152 @@
   render();
 })();
 
+/* ─── Hero magnetic dot-matrix field ──────────── */
+(function () {
+  const hero = document.getElementById('hero');
+  const canvas = document.getElementById('heroField');
+  if (!hero || !canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pointer = { x: -9999, y: -9999, active: false };
+  let cadence = [0.25, 0.2, 0.1, 0.1, 0.15, 0.4, 0.6, 0.45, 0.95, 0.55, 0.9, 1.0];
+  let W = 0;
+  let H = 0;
+  let dpr = 1;
+  let visible = true;
+  let rafId = null;
+  let dotRgb = '39, 36, 29';
+
+  function refreshDotRgb() {
+    dotRgb = getComputedStyle(document.documentElement)
+      .getPropertyValue('--hero-dot-rgb')
+      .trim() || '39, 36, 29';
+  }
+  refreshDotRgb();
+
+  fetch('./commit-data.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (!Array.isArray(data) || !data.length) return;
+      const maxV = Math.max(...data.map((w) => w.total || 0), 1);
+      cadence = data.map((w) => (w.total || 0) / maxV);
+      if (reduced) draw(0);
+    })
+    .catch(() => {});
+
+  function resize() {
+    const rect = hero.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = rect.width;
+    H = rect.height;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (reduced || !visible) draw(0);
+  }
+
+  function draw(ts) {
+    if (W <= 0 || H <= 0) return;
+    ctx.clearRect(0, 0, W, H);
+    const rgb = dotRgb;
+    const spacing = W < 600 ? 24 : 28;
+    const cols = Math.ceil(W / spacing);
+    const rows = Math.ceil(H / spacing);
+    const t = reduced ? 0 : ts * 0.0012;
+    const radius = 150;
+
+    for (let c = 0; c <= cols; c++) {
+      const bx = c * spacing + spacing * 0.5;
+      const xBias = W > 760 ? Math.min(1, Math.max(0.22, (bx / W - 0.15) * 1.15)) : 0.44;
+      const weekVal = cadence[c % cadence.length];
+
+      for (let r = 0; r <= rows; r++) {
+        const by = r * spacing + spacing * 0.5;
+        const wave = reduced ? 0 : Math.sin(c * 0.35 - t + r * 0.22) * 0.5 + 0.5;
+        let dx = 0;
+        let dy = 0;
+        let boost = 0;
+
+        if (pointer.active && !reduced) {
+          const vx = pointer.x - bx;
+          const vy = pointer.y - by;
+          const dist = Math.hypot(vx, vy);
+          if (dist < radius && dist > 0.1) {
+            const force = Math.pow(1 - dist / radius, 2);
+            dx = (vx / dist) * force * 8;
+            dy = (vy / dist) * force * 8;
+            boost = force;
+          }
+        }
+
+        const size = 1.35 + wave * 0.85 * (0.4 + weekVal * 0.6) + boost * 3.1;
+        const alpha = Math.min(0.82, (0.10 + wave * 0.14 * (0.5 + weekVal * 0.5)) * xBias + boost * 0.62);
+
+        ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(bx + dx, by + dy, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function loop(ts) {
+    if (!visible || reduced) {
+      rafId = null;
+      return;
+    }
+    draw(ts);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function startLoop() {
+    if (reduced || rafId !== null || !visible) return;
+    rafId = requestAnimationFrame(loop);
+  }
+
+  hero.addEventListener('pointermove', (e) => {
+    const r = hero.getBoundingClientRect();
+    pointer.x = e.clientX - r.left;
+    pointer.y = e.clientY - r.top;
+    pointer.active = true;
+  });
+  hero.addEventListener('pointerleave', () => { pointer.active = false; });
+  hero.addEventListener('pointercancel', () => { pointer.active = false; });
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      visible = Boolean(entries[0]?.isIntersecting);
+      if (visible) {
+        if (reduced) draw(0);
+        else startLoop();
+      } else if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }, { threshold: 0 });
+    io.observe(hero);
+  }
+
+  /* Keep dot color synced with Cabin light switch without per-frame style reads */
+  if ('MutationObserver' in window) {
+    new MutationObserver(() => {
+      refreshDotRgb();
+      if (reduced) draw(0);
+    }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+  if (reduced) draw(0);
+  else startLoop();
+})();
+
 /* ─── Experience Trace Waterfall + Stack sync ─── */
 (function () {
   const wfAxis = document.getElementById('wfAxis');
