@@ -486,19 +486,6 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
     },
     {
       num: 3,
-      kind: 'Sports data platform',
-      pill: 'ghost',
-      pillLabel: 'In development',
-      href: 'https://caliper.joeldoesdata.com',
-      external: true,
-      name: 'caliper.',
-      nameDim: 'joeldoesdata.com',
-      desc: 'NHL telemetry at team and player level. Big datasets, fun disguise — built to showcase analytics chops on real-world sports data. Expanding to NBA and NFL.',
-      built: 'Nightly ingest · Python · Cloudflare Workers · vanilla chart stack',
-      tags: ['Python', 'DuckDB', 'Cloudflare Workers', 'D3']
-    },
-    {
-      num: 4,
       kind: 'Live data platform',
       pill: 'live',
       pillLabel: 'Live',
