@@ -43,13 +43,15 @@
   let visible = true;
   let rafId = null;
   let dotRgb = '39, 36, 29';
+  let dotAlphaScale = 1;
 
-  function refreshDotRgb() {
-    dotRgb = getComputedStyle(document.documentElement)
-      .getPropertyValue('--hero-dot-rgb')
-      .trim() || '39, 36, 29';
+  function refreshDotTheme() {
+    const cs = getComputedStyle(document.documentElement);
+    dotRgb = cs.getPropertyValue('--hero-dot-rgb').trim() || '39, 36, 29';
+    const parsed = parseFloat(cs.getPropertyValue('--hero-dot-alpha-scale'));
+    dotAlphaScale = Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
   }
-  refreshDotRgb();
+  refreshDotTheme();
 
   fetch('./commit-data.json')
     .then((r) => (r.ok ? r.json() : null))
@@ -108,7 +110,8 @@
         }
 
         const size = 1.35 + wave * 0.85 * (0.4 + weekVal * 0.6) + boost * 3.1;
-        const alpha = Math.min(0.82, (0.10 + wave * 0.14 * (0.5 + weekVal * 0.5)) * xBias + boost * 0.62);
+        const baseAlpha = (0.10 + wave * 0.14 * (0.5 + weekVal * 0.5)) * xBias * dotAlphaScale;
+        const alpha = Math.min(0.90, baseAlpha + boost * 0.65);
 
         ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
         ctx.beginPath();
@@ -158,7 +161,7 @@
   /* Keep dot color synced with Cabin light switch without per-frame style reads */
   if ('MutationObserver' in window) {
     new MutationObserver(() => {
-      refreshDotRgb();
+      refreshDotTheme();
       if (reduced) draw(0);
     }).observe(document.documentElement, {
       attributes: true,
