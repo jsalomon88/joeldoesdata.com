@@ -936,7 +936,7 @@
   --card-w: 310px;
   --card-h: 356px;
   position: relative;
-  height: calc(var(--card-h) + var(--step-y) * 3 + 46px);
+  height: calc(var(--card-h) + var(--step-y) * 2 + 46px);
   max-width: 500px;
   margin: 18px auto 14px;
   perspective: 1000px;
@@ -945,7 +945,7 @@
 .swap-card {
   position: absolute;
   left: 50%;
-  top: calc(var(--step-y) * 3 + 6px);
+  top: calc(var(--step-y) * 2 + 6px);
   width: var(--card-w);
   height: var(--card-h);
   display: flex;
