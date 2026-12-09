@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="15" fill="#27241D"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="13.5" fill="none" stroke="#FBF6ED" stroke-opacity="0.14" stroke-width="1.5"/>
+  <g fill="#FBF6ED" fill-opacity="0.18">
+    <circle cx="14" cy="14" r="3.4"/>
+    <circle cx="26" cy="14" r="3.4"/>
+    <circle cx="38" cy="14" r="3.4"/>
+    <circle cx="50" cy="14" r="3.4"/>
+    <circle cx="14" cy="26" r="3.4"/>
+    <circle cx="26" cy="26" r="3.4"/>
+    <circle cx="38" cy="26" r="3.4"/>
+    <circle cx="50" cy="26" r="3.4"/>
+    <circle cx="14" cy="38" r="3.4"/>
+    <circle cx="26" cy="38" r="3.4"/>
+    <circle cx="38" cy="38" r="3.4"/>
+    <circle cx="50" cy="38" r="3.4"/>
+    <circle cx="14" cy="50" r="3.4"/>
+    <circle cx="26" cy="50" r="3.4"/>
+    <circle cx="38" cy="50" r="3.4"/>
+    <circle cx="50" cy="50" r="3.4"/>
+  </g>
+  <g fill="#FBF6ED">
+    <circle cx="26" cy="14" r="4.8"/>
+    <circle cx="38" cy="14" r="4.8"/>
+    <circle cx="50" cy="14" r="4.8"/>
+    <circle cx="38" cy="26" r="4.8"/>
+    <circle cx="14" cy="38" r="4.8"/>
+    <circle cx="38" cy="38" r="4.8"/>
+    <circle cx="26" cy="50" r="4.8"/>
+  </g>
+</svg>
