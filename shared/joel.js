@@ -683,119 +683,330 @@ function addSvgTooltip(svg, viewW, count, labelFn) {
 })();
 
 
-/* ---------- Recipe charts (jtmeals live data) ---------- */
+/* ---------- Recipe Book Stats (JDD-aligned Linked Scrubber + Prep→Cook Waterfall) ---------- */
 (async function () {
-  const [cookData, bubbleData] = await Promise.all([
-    fetch('./recipe-cook-dist.json').then(r => r.json()).catch(() => null),
-    fetch('./recipe-scatter.json').then(r => r.json()).catch(() => null),
-  ]);
+  const card = document.getElementById('jtmStatsCard');
+  if (!card) return;
 
-  /* --- Cook time histogram --- */
-  (function () {
-    const svg = document.querySelector('svg.cooktime');
-    if (!svg || !cookData) return;
+  const cookData = await fetch('./recipe-cook-dist.json').then(r => r.json()).catch(() => null);
+  const items = cookData && Array.isArray(cookData.recipes) ? cookData.recipes : [];
+  if (!items.length) return;
 
-    const bins = cookData.bins;
-    const smoothed = cookData.smoothed;
-    const W = 900, H = 280, marginX = 48, marginY = 30;
-    const innerW = W - marginX * 2, innerH = H - marginY * 2;
-    const maxCount = Math.max(...bins.map(b => b.count), 1);
-    const step = innerW / bins.length;
-    const barW = step * 0.72;
+  const BINS = ['0–10m', '10–20m', '20–30m', '30–40m', '40–50m', '50–60m', '60+m'];
+  const BIN_SHORT = ['0–10', '10–20', '20–30', '30–40', '40–50', '50–60', '60+'];
+  const N_BINS = BINS.length;
+  const MAX_MIN = 80;
 
-    let html = '';
-    [Math.ceil(maxCount / 2), maxCount].forEach(v => {
-      const y = marginY + (1 - v / maxCount) * innerH;
-      html += `<line x1="${marginX}" y1="${y}" x2="${W - marginX}" y2="${y}" stroke="var(--hairline)" stroke-dasharray="2 3"/>`;
-      html += `<text x="${marginX - 8}" y="${y + 4}" text-anchor="end" fill="var(--ink-4)" font-family="JetBrains Mono" font-size="10">${v}</text>`;
+  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const binOf = cook => (cook === null || cook === undefined) ? -1 : Math.min(Math.floor(cook / 10), 6);
+
+  const catMap = {};
+  const globalBins = new Array(N_BINS).fill(0);
+  items.forEach(r => {
+    const cat = (r.category || 'other').toLowerCase();
+    if (!catMap[cat]) catMap[cat] = [];
+    catMap[cat].push(r);
+    const bi = binOf(r.cook);
+    if (bi >= 0) globalBins[bi]++;
+  });
+
+  const categories = Object.entries(catMap)
+    .sort((a, b) => b[1].length - a[1].length)
+    .map(([cat, list]) => {
+      const preps = list.map(x => x.prep).filter(v => v !== null && v !== undefined).map(v => Math.min(v, 120));
+      const cooks = list.map(x => x.cook).filter(v => v !== null && v !== undefined).map(v => Math.min(v, 120));
+      const bins = new Array(N_BINS).fill(0);
+      list.forEach(x => { const bi = binOf(x.cook); if (bi >= 0) bins[bi]++; });
+      return {
+        cat,
+        list,
+        total: list.length,
+        avgPrep: preps.length ? preps.reduce((a, b) => a + b, 0) / preps.length : 0,
+        avgCook: cooks.length ? cooks.reduce((a, b) => a + b, 0) / cooks.length : 0,
+        bins,
+      };
     });
 
-    if (smoothed && smoothed.length === bins.length) {
-      const smoothMax = Math.max(...smoothed, 1);
-      const trendPts = smoothed.map((v, i) => [
-        marginX + step * i + step / 2,
-        marginY + (1 - v / smoothMax) * innerH,
-      ]);
-      html += `<path d="M ${trendPts.map(p => p.join(',')).join(' L ')}" fill="none" stroke="var(--ink-3)" stroke-width="1.5"/>`;
+  const st = { s: 0, e: N_BINS - 1, hovBin: -1, pinnedCat: null, hovCat: null };
+  const scrubSvg = document.getElementById('jtmScrubSvg');
+  const scrubAxis = document.getElementById('jtmScrubAxis');
+  const brushTrack = document.getElementById('jtmBrushTrack');
+  const brushSel = document.getElementById('jtmBrushSel');
+  const handleL = document.getElementById('jtmHandleL');
+  const handleR = document.getElementById('jtmHandleR');
+  const resetBtn = document.getElementById('jtmStatsReset');
+  const windowBadge = document.getElementById('jtmWindowBadge');
+  const wfAxis = document.getElementById('jtmWfAxis');
+  const wfRows = document.getElementById('jtmWfRows');
+
+  scrubAxis.innerHTML = BIN_SHORT.map((l, i) => `<span data-bi="${i}">${l}m</span>`).join('');
+  wfAxis.innerHTML = [0, 20, 40, 60, 80].map(m =>
+    `<span class="jtm-wf-tick" style="left:${(m / MAX_MIN) * 100}%">${m === 80 ? '80m+' : `${m}m`}</span>`
+  ).join('');
+
+  function buildCurve(pts) {
+    let d = `M ${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const mx = ((pts[i][0] + pts[i + 1][0]) / 2).toFixed(1);
+      const my = ((pts[i][1] + pts[i + 1][1]) / 2).toFixed(1);
+      d += ` Q ${pts[i][0].toFixed(1)},${pts[i][1].toFixed(1)} ${mx},${my}`;
     }
+    d += ` T ${pts[pts.length - 1][0].toFixed(1)},${pts[pts.length - 1][1].toFixed(1)}`;
+    return d;
+  }
 
-    bins.forEach((b, i) => {
-      const x = marginX + step * i + (step - barW) / 2;
-      const h = (b.count / maxCount) * innerH;
-      const y = marginY + innerH - h;
-      html += `<rect x="${x}" y="${y}" width="${barW}" height="${h}" fill="var(--accent)" opacity="${b.label === cookData.peak_label ? 1 : 0.55}"/>`;
-      html += `<text x="${x + barW / 2}" y="${H - 8}" text-anchor="middle" fill="var(--ink-3)" font-family="JetBrains Mono" font-size="11">${b.label}</text>`;
+  function renderScrub() {
+    const activeCat = st.pinnedCat || st.hovCat;
+    const catObj = activeCat ? categories.find(c => c.cat === activeCat) : null;
+    const counts = catObj ? catObj.bins : globalBins;
+    const ghost = catObj ? globalBins : null;
+
+    const W = 840, H = 120;
+    const slotW = W / N_BINS;
+    const barW = slotW * 0.56;
+    const maxV = Math.max(...(ghost || counts), 1);
+    const smoothed = counts.map((v, i) => {
+      const p = i > 0 ? counts[i - 1] : v;
+      const n = i < counts.length - 1 ? counts[i + 1] : v;
+      return (p + v + n) / 3;
     });
-    svg.innerHTML = html;
-    animateBarsOnScroll(svg, marginY + innerH, 30);
+    const pts = smoothed.map((v, i) => [i * slotW + slotW / 2, H - 12 - (v / maxV) * (H - 26)]);
 
-    const peakEl = svg.closest('.demo')?.querySelector('.peak');
-    if (peakEl && cookData.peak_label) peakEl.textContent = `peak: ${cookData.peak_label} min`;
-
-    addSvgTooltip(svg, W, bins.length, (i) => {
-      const b = bins[i];
-      return `<span style="opacity:.6">${b.label} min</span> · <b>${b.count}</b> recipe${b.count !== 1 ? 's' : ''}`;
-    });
-  })();
-
-  /* --- Bubble chart --- */
-  (function () {
-    const svg = document.querySelector('svg.bubbles');
-    if (!svg || !bubbleData) return;
-
-    const cats = bubbleData.bubbles;
-    const W = 900, H = 360, mx = 58, my = 40;
-    const maxPrep = Math.max(...cats.map(c => c.avg_prep), 1) * 1.15;
-    const maxCook = Math.max(...cats.map(c => c.avg_cook), 1) * 1.15;
-
-    let html = '';
-    html += `<line x1="${mx}" y1="${H - my}" x2="${W - 20}" y2="${H - my}" stroke="var(--hairline)"/>`;
-    html += `<line x1="${mx}" y1="${my}" x2="${mx}" y2="${H - my}" stroke="var(--hairline)"/>`;
-
-    for (let i = 1; i <= 4; i++) {
-      const v = Math.round(maxCook * i / 4);
-      const y = H - my - (v / maxCook) * (H - my * 2);
-      html += `<line x1="${mx}" y1="${y}" x2="${W - 20}" y2="${y}" stroke="var(--hairline)" stroke-dasharray="2 4"/>`;
-      html += `<text x="${mx - 6}" y="${y + 4}" text-anchor="end" fill="var(--ink-4)" font-family="JetBrains Mono" font-size="10">${v}m</text>`;
+    let html = `<line x1="0" y1="${H - 10}" x2="${W}" y2="${H - 10}" stroke="var(--hairline-strong)"/>`;
+    for (let i = 0; i < N_BINS; i++) {
+      const x = i * slotW + (slotW - barW) / 2;
+      if (ghost) {
+        const gh = ghost[i] === 0 ? 3 : Math.max(5, (ghost[i] / maxV) * (H - 26));
+        html += `<rect class="jtm-scrub-ghost" x="${x.toFixed(1)}" y="${(H - 10 - gh).toFixed(1)}" width="${barW.toFixed(1)}" height="${gh.toFixed(1)}" rx="4"/>`;
+      }
+      const c = counts[i];
+      const h = c === 0 ? 3 : Math.max(6, (c / maxV) * (H - 26));
+      const y = H - 10 - h;
+      const inRange = i >= st.s && i <= st.e;
+      const isHov = i === st.hovBin;
+      const op = c === 0 ? 0.14 : (inRange ? 0.86 : 0.16);
+      html += `<rect class="jtm-scrub-bar ${!inRange ? 'is-dim' : ''} ${isHov ? 'is-hover' : ''}" data-bi="${i}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="var(--accent)" opacity="${op}"/>`;
+      if (c > 0 && inRange) {
+        html += `<text x="${(x + barW / 2).toFixed(1)}" y="${Math.max(12, y - 5).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--ink-2)" pointer-events="none">${c}</text>`;
+      }
+      html += `<rect class="jtm-scrub-hit" data-bi="${i}" x="${(i * slotW).toFixed(1)}" y="0" width="${slotW.toFixed(1)}" height="${H}" fill="transparent" style="cursor:pointer"/>`;
     }
-    for (let i = 1; i <= 4; i++) {
-      const v = Math.round(maxPrep * i / 4);
-      const x = mx + (v / maxPrep) * (W - mx - 20);
-      html += `<text x="${x}" y="${H - 18}" text-anchor="middle" fill="var(--ink-4)" font-family="JetBrains Mono" font-size="10">${v}m</text>`;
-    }
-    html += `<text x="${W / 2}" y="${H - 4}" text-anchor="middle" fill="var(--ink-3)" font-family="JetBrains Mono" font-size="10">avg prep time</text>`;
-    html += `<text x="16" y="${H / 2}" text-anchor="middle" transform="rotate(-90 16 ${H / 2})" fill="var(--ink-3)" font-family="JetBrains Mono" font-size="10">avg cook time</text>`;
+    html += `<path d="${buildCurve(pts)}" fill="none" stroke="var(--accent)" stroke-opacity="0.34" stroke-width="1.5" stroke-dasharray="3 3" pointer-events="none"/>`;
+    scrubSvg.innerHTML = html;
 
-    cats.forEach(c => {
-      const x = mx + (c.avg_prep / maxPrep) * (W - mx - 20);
-      const y = H - my - (c.avg_cook / maxCook) * (H - my * 2);
-      const r = 8 + Math.sqrt(c.count) * 7;
-      html += `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.color}" opacity="0.85" data-cat="${c.category}" data-count="${c.count}" data-prep="${c.avg_prep}" data-cook="${c.avg_cook}"/>`;
-      html += `<text x="${x}" y="${y - r - 6}" text-anchor="middle" fill="var(--ink-1)" font-family="Inter Tight" font-size="12" font-weight="500">${c.category}</text>`;
-      html += `<text x="${x}" y="${y + 4}" text-anchor="middle" fill="#fff" font-family="Inter Tight" font-size="${Math.min(16, 10 + r / 4)}" font-weight="600">${c.count}</text>`;
-    });
-    svg.innerHTML = html;
-    animateCirclesOnScroll(svg, 80);
-
-    svg.querySelectorAll('circle').forEach(circle => {
-      circle.style.cursor = 'default';
-      circle.addEventListener('mouseenter', (e) => {
-        const cat = circle.dataset.cat;
-        const count = circle.dataset.count;
-        const prep = Math.round(circle.dataset.prep);
-        const cook = Math.round(circle.dataset.cook);
-        tip.show(e.clientX, e.clientY,
-          `<b>${cat}</b> · ${count} recipes · prep ${prep}m · cook ${cook}m`);
+    scrubSvg.querySelectorAll('.jtm-scrub-hit').forEach(hit => {
+      const bi = +hit.dataset.bi;
+      const show = e => {
+        const lbl = activeCat ? `${esc(activeCat)} · ${BINS[bi]}` : BINS[bi];
+        tip.show(e.clientX, e.clientY, `<span style="opacity:.68">${lbl}</span> · <b>${counts[bi]}</b> recipe${counts[bi] !== 1 ? 's' : ''}`);
+      };
+      hit.addEventListener('mouseenter', e => { st.hovBin = bi; syncAll(); show(e); });
+      hit.addEventListener('mousemove', show);
+      hit.addEventListener('mouseleave', () => { st.hovBin = -1; syncAll(); tip.hide(); });
+      hit.addEventListener('click', () => {
+        if (st.s === bi && st.e === bi) { st.s = 0; st.e = N_BINS - 1; }
+        else { st.s = bi; st.e = bi; }
+        syncAll();
       });
-      circle.addEventListener('mousemove', (e) => {
-        const cat = circle.dataset.cat;
-        const count = circle.dataset.count;
-        const prep = Math.round(circle.dataset.prep);
-        const cook = Math.round(circle.dataset.cook);
-        tip.show(e.clientX, e.clientY,
-          `<b>${cat}</b> · ${count} recipes · prep ${prep}m · cook ${cook}m`);
-      });
-      circle.addEventListener('mouseleave', () => tip.hide());
     });
-  })();
+
+    const isFull = st.s === 0 && st.e === N_BINS - 1;
+    const rangeTxt = isFull ? 'All cook times' : (st.s === st.e ? BINS[st.s] : `${BIN_SHORT[st.s]} → ${BINS[st.e]}`);
+    windowBadge.textContent = activeCat ? `${activeCat.toUpperCase()} · ${rangeTxt}` : rangeTxt;
+  }
+
+  function syncAll() {
+    const isFull = st.s === 0 && st.e === N_BINS - 1;
+    const lPct = (st.s / N_BINS) * 100;
+    const rPct = ((st.e + 1) / N_BINS) * 100;
+    brushSel.style.left = lPct + '%';
+    brushSel.style.width = (rPct - lPct) + '%';
+    handleL.style.left = lPct + '%';
+    handleR.style.left = rPct + '%';
+    handleL.setAttribute('aria-valuenow', String(st.s));
+    handleR.setAttribute('aria-valuenow', String(st.e));
+    handleL.setAttribute('aria-valuetext', BINS[st.s]);
+    handleR.setAttribute('aria-valuetext', BINS[st.e]);
+
+    scrubAxis.querySelectorAll('span').forEach(sp => {
+      const bi = +sp.dataset.bi;
+      sp.classList.toggle('in-range', bi >= st.s && bi <= st.e);
+    });
+
+    renderScrub();
+
+    const subset = items.filter(r => {
+      if (st.pinnedCat && (r.category || 'other').toLowerCase() !== st.pinnedCat) return false;
+      if (isFull) return true;
+      const bi = binOf(r.cook);
+      return bi >= st.s && bi <= st.e;
+    });
+    const cooks = subset.map(r => r.cook).filter(v => v !== null && v !== undefined).sort((a, b) => a - b);
+    const med = cooks.length ? cooks[Math.floor(cooks.length / 2)] : 0;
+    const under30 = cooks.length ? Math.round((cooks.filter(v => v <= 30).length / cooks.length) * 100) : 0;
+
+    const catCounts = {};
+    subset.forEach(r => {
+      const c = (r.category || 'other').toLowerCase();
+      catCounts[c] = (catCounts[c] || 0) + 1;
+    });
+    const topEntry = Object.entries(catCounts).sort((a, b) => b[1] - a[1])[0];
+
+    document.getElementById('jtmStatCount').textContent = String(subset.length);
+    document.getElementById('jtmStatCountLbl').textContent = st.pinnedCat
+      ? `${st.pinnedCat} recipes`
+      : (isFull ? 'Total recipes' : 'Matching recipes');
+    document.getElementById('jtmStatMedian').innerHTML = cooks.length ? `${med}<span>m</span>` : '—';
+    document.getElementById('jtmStatQuick').innerHTML = cooks.length ? `${under30}<span>%</span>` : '—';
+    document.getElementById('jtmStatTopCat').textContent = topEntry
+      ? topEntry[0].charAt(0).toUpperCase() + topEntry[0].slice(1)
+      : '—';
+    document.getElementById('jtmStatTopCatLbl').textContent = topEntry ? `${topEntry[1]} in window` : 'Top category';
+
+    resetBtn.classList.toggle('is-visible', !isFull || !!st.pinnedCat);
+
+    wfRows.innerHTML = categories.map(c => {
+      const inWin = isFull ? c.list : c.list.filter(r => {
+        const bi = binOf(r.cook);
+        return bi >= st.s && bi <= st.e;
+      });
+      const preps = inWin.map(r => r.prep).filter(v => v !== null && v !== undefined).map(v => Math.min(v, 120));
+      const cks = inWin.map(r => r.cook).filter(v => v !== null && v !== undefined).map(v => Math.min(v, 120));
+      const ap = preps.length ? preps.reduce((a, b) => a + b, 0) / preps.length : c.avgPrep;
+      const ac = cks.length ? cks.reduce((a, b) => a + b, 0) / cks.length : c.avgCook;
+      const tot = ap + ac;
+
+      const prepPct = Math.min(100, (ap / MAX_MIN) * 100);
+      const cookPct = Math.min(100 - prepPct, (ac / MAX_MIN) * 100);
+
+      const isPinned = st.pinnedCat === c.cat;
+      const isDim = (st.pinnedCat && !isPinned) || (st.hovBin >= 0 && c.bins[st.hovBin] === 0);
+      const isZero = inWin.length === 0;
+      const cntTxt = isFull ? `${c.total}` : `${inWin.length}/${c.total}`;
+
+      const samples = inWin.slice(0, 6).map(r => {
+        const t = r.cook !== null && r.cook !== undefined ? `${r.cook}m cook` : 'no cook time';
+        return `<span class="jtm-wf-sample">${esc(r.name)} <span>${t}</span></span>`;
+      }).join('');
+
+      return `
+        <div class="jtm-wf-row ${isPinned ? 'is-pinned' : ''} ${isDim ? 'is-dim' : ''} ${isZero ? 'is-zero' : ''}" data-cat="${esc(c.cat)}" tabindex="0" role="button" aria-expanded="${isPinned ? 'true' : 'false'}">
+          <div class="jtm-wf-row__main">
+            <div class="jtm-wf-cat">
+              <span class="jtm-wf-cat__name">${esc(c.cat)}</span>
+              <span class="jtm-wf-cat__cnt">${cntTxt}</span>
+            </div>
+            <div class="jtm-wf-track">
+              <div class="jtm-wf-gridline" style="left:25%"></div>
+              <div class="jtm-wf-gridline" style="left:50%"></div>
+              <div class="jtm-wf-gridline" style="left:75%"></div>
+              <div class="jtm-wf-seg-wrap">
+                <div class="jtm-wf-seg--prep" style="width:${isZero ? 0 : Math.max(2, prepPct).toFixed(1)}%"></div>
+                <div class="jtm-wf-seg--cook" style="width:${isZero ? 0 : Math.max(2, cookPct).toFixed(1)}%"></div>
+              </div>
+            </div>
+            <div class="jtm-wf-time">${isZero ? '—' : `<b>${Math.round(tot)}m</b>`}</div>
+          </div>
+          <div class="jtm-wf-drawer">
+            <div class="jtm-wf-drawer__meta">Avg prep ${Math.round(ap)}m · Avg cook ${Math.round(ac)}m · ${inWin.length} matching recipe${inWin.length !== 1 ? 's' : ''}</div>
+            <div class="jtm-wf-samples">${samples || '<span class="jtm-wf-sample">No recipes in selected cook-time window</span>'}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    wfRows.querySelectorAll('.jtm-wf-row').forEach(row => {
+      const cat = row.dataset.cat;
+      const cObj = categories.find(x => x.cat === cat);
+      const togglePin = () => {
+        st.pinnedCat = st.pinnedCat === cat ? null : cat;
+        st.hovCat = null;
+        syncAll();
+      };
+      row.addEventListener('mouseenter', e => {
+        if (!st.pinnedCat) { st.hovCat = cat; renderScrub(); }
+        tip.show(e.clientX, e.clientY, `<b>${esc(cat)}</b> · ${cObj.total} recipes · prep ${Math.round(cObj.avgPrep)}m + cook ${Math.round(cObj.avgCook)}m`);
+      });
+      row.addEventListener('mousemove', e => {
+        tip.show(e.clientX, e.clientY, `<b>${esc(cat)}</b> · ${cObj.total} recipes · prep ${Math.round(cObj.avgPrep)}m + cook ${Math.round(cObj.avgCook)}m`);
+      });
+      row.addEventListener('mouseleave', () => {
+        if (!st.pinnedCat) { st.hovCat = null; renderScrub(); }
+        tip.hide();
+      });
+      row.addEventListener('click', togglePin);
+      row.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePin(); }
+      });
+    });
+  }
+
+  function attachDrag(el, mode) {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('is-dragging');
+      const rect = brushTrack.getBoundingClientRect();
+      if (!rect.width) return;
+      const startX = e.clientX;
+      const origS = st.s, origE = st.e;
+      const span = origE - origS;
+      function onMove(ev) {
+        const frac = (ev.clientX - rect.left) / rect.width;
+        if (mode === 'left') {
+          const idx = Math.max(0, Math.min(st.e, Math.round(frac * N_BINS)));
+          if (idx !== st.s) { st.s = idx; syncAll(); }
+        } else if (mode === 'right') {
+          const idx = Math.max(st.s, Math.min(N_BINS - 1, Math.round(frac * N_BINS) - 1));
+          if (idx !== st.e) { st.e = idx; syncAll(); }
+        } else {
+          const delta = Math.round(((ev.clientX - startX) / rect.width) * N_BINS);
+          const nextS = Math.max(0, Math.min(N_BINS - 1 - span, origS + delta));
+          if (nextS !== st.s) { st.s = nextS; st.e = nextS + span; syncAll(); }
+        }
+      }
+      function onUp() {
+        el.classList.remove('is-dragging');
+        el.removeEventListener('pointermove', onMove);
+        el.removeEventListener('pointerup', onUp);
+        el.removeEventListener('pointercancel', onUp);
+      }
+      el.addEventListener('pointermove', onMove);
+      el.addEventListener('pointerup', onUp);
+      el.addEventListener('pointercancel', onUp);
+    });
+  }
+  function attachKeys(el, mode) {
+    el.addEventListener('keydown', e => {
+      let handled = true;
+      if (e.key === 'ArrowLeft') {
+        if (mode === 'left') st.s = Math.max(0, st.s - 1);
+        else st.e = Math.max(st.s, st.e - 1);
+      } else if (e.key === 'ArrowRight') {
+        if (mode === 'left') st.s = Math.min(st.e, st.s + 1);
+        else st.e = Math.min(N_BINS - 1, st.e + 1);
+      } else if (e.key === 'Home') {
+        if (mode === 'left') st.s = 0;
+        else st.e = st.s;
+      } else if (e.key === 'End') {
+        if (mode === 'left') st.s = st.e;
+        else st.e = N_BINS - 1;
+      } else {
+        handled = false;
+      }
+      if (handled) { e.preventDefault(); syncAll(); }
+    });
+  }
+
+  attachDrag(handleL, 'left');
+  attachDrag(handleR, 'right');
+  attachDrag(brushSel, 'window');
+  attachKeys(handleL, 'left');
+  attachKeys(handleR, 'right');
+  resetBtn.addEventListener('click', () => {
+    st.s = 0; st.e = N_BINS - 1; st.pinnedCat = null; st.hovCat = null;
+    syncAll();
+  });
+
+  syncAll();
 })();
