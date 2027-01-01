@@ -496,6 +496,19 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
       desc: 'A self-updating data platform that publishes live metrics from my daily workflow. Nightly Python scripts aggregate commit activity and Claude API token usage across repos, committing fresh data that triggers an automated deploy.',
       built: 'GitHub Actions CI/CD · Cloudflare Workers · live charts update nightly without touching the site',
       tags: ['Python', 'GitHub Actions', 'Cloudflare Workers', 'HTML / CSS / JS']
+    },
+    {
+      num: 4,
+      kind: 'Collaborative trip planner',
+      pill: 'live',
+      pillLabel: 'Live ↗',
+      href: 'https://planwaypoint.com',
+      external: true,
+      name: 'Waypoint',
+      nameDim: '',
+      desc: 'A collaborative trip builder — swipe through AI-curated activity and restaurant decks together in a shared session, land picks in a Group Match shortlist, and assemble a day-by-day itinerary with confirmations imported straight from forwarded emails.',
+      built: 'Node.js · Express · SQLite backend, Vite/React/TypeScript frontend · Playwright E2E · early access by waitlist',
+      tags: ['Node.js', 'React', 'TypeScript', 'SQLite']
     }
   ];
 
